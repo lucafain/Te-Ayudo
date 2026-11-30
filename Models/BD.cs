@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Dapper;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 
 namespace TeAyudo.Models;
@@ -11,37 +12,44 @@ public static class BD
 
     public static Usuarios ObtenerUsuarioPorEmail(string email)
     {
-        string sql = "SELECT * FROM Usuarios WHERE email = @pEmail";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Usuarios>(sql, new { pEmail = email });
+            return connection.QueryFirstOrDefault<Usuarios>(
+                "ObtenerUsuarioPorEmail",
+                new { email },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static Usuarios ObtenerUsuarioPorCredenciales(string email, string contrasena)
     {
-        string sql = "SELECT * FROM Usuarios WHERE email = @pEmail AND contrasena = @pContrasena";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Usuarios>(sql, new { pEmail = email, pContrasena = contrasena });
+            return connection.QueryFirstOrDefault<Usuarios>(
+                "ObtenerUsuarioPorCredenciales",
+                new { email, contrasena },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static Usuarios ObtenerUsuarioPorId(int id)
     {
-        string sql = "SELECT * FROM Usuarios WHERE IdUsuario = @pId";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Usuarios>(sql, new { pId = id });
+            return connection.QueryFirstOrDefault<Usuarios>(
+                "ObtenerUsuarioPorId",
+                new { id },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static Usuarios ObtenerPrimerUsuario()
     {
-        string sql = "SELECT TOP 1 * FROM Usuarios";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Usuarios>(sql);
+            return connection.QueryFirstOrDefault<Usuarios>(
+                "ObtenerPrimerUsuario",
+                commandType: CommandType.StoredProcedure);
         }
     }
 
@@ -52,33 +60,25 @@ public static class BD
             return false;
         }
 
-        if (ObtenerUsuarioPorEmail(usuario.Email) != null)
-        {
-            return false;
-        }
-
-        string sql = @"INSERT INTO Usuarios 
-            (nombre, apellido, email, provincia, direccion, calle, codigoPostal, fechaRegistro, esJoven, contrasena, aceptaTerminos, fotoPerfil)
-            VALUES 
-            (@pNombre, @pApellido, @pEmail, @pProvincia, @pDireccion, @pCalle, @pCodigoPostal, @pFechaRegistro, @pesJoven, @pContrasena, @pAceptaTerminos, @pFotoPerfil)";
-
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            int registrosAfectados = connection.Execute(sql, new
-            {
-                pNombre = usuario.Nombre,
-                pApellido = usuario.Apellido,
-                pEmail = usuario.Email,
-                pProvincia = usuario.Provincia,
-                pDireccion = usuario.Direccion,
-                pCalle = usuario.Calle,
-                pCodigoPostal = usuario.CodigoPostal,
-                pFechaRegistro = usuario.FechaRegistro,
-                pesJoven = usuario.esJoven,
-                pContrasena = usuario.Contrasena,
-                pAceptaTerminos = usuario.AceptaTerminos,
-                pFotoPerfil = usuario.FotoPerfil
-            });
+            int registrosAfectados = connection.Execute(
+                "RegistrarUsuario",
+                new
+                {
+                    nombre = usuario.Nombre,
+                    apellido = usuario.Apellido,
+                    email = usuario.Email,
+                    provincia = usuario.Provincia,
+                    direccion = usuario.Direccion,
+                    calle = usuario.Calle,
+                    codigoPostal = usuario.CodigoPostal,
+                    esJoven = usuario.esJoven,
+                    contrasena = usuario.Contrasena,
+                    aceptaTerminos = usuario.AceptaTerminos,
+                    fotoPerfil = usuario.FotoPerfil
+                },
+                commandType: CommandType.StoredProcedure);
 
             return registrosAfectados > 0;
         }
@@ -171,37 +171,34 @@ public static class BD
 
     public static List<Usuarios> ObtenerJovenesDisponibles()
     {
-        string sql = "SELECT * FROM Usuarios WHERE esJoven = 1";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.Query<Usuarios>(sql).ToList();
+            return connection.Query<Usuarios>(
+                "ObtenerJovenesDisponibles",
+                commandType: CommandType.StoredProcedure).AsList();
         }
     }
 
     public static bool GuardarTarea(Tareas tarea)
     {
-        string sql = @"INSERT INTO Tareas 
-            (titulo, descripcion, estado, fechaCreacion, direccion, diaTarea, horaTarea, aclaracion, monto, tipoLugar, IdUsuarioSolicitante, barrio)
-            VALUES 
-            (@pTitulo, @pDescripcion, @pEstado, @pFechaCreacion, @pDireccion, @pDiaTarea, @pHoraTarea, @pAclaracion, @pMonto, @pTipoLugar, @pIdUsuarioSolicitante, @pBarrio)";
-
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            int registrosAfectados = connection.Execute(sql, new
-            {
-                pTitulo = tarea.Titulo,
-                pDescripcion = tarea.Descripcion,
-                pEstado = tarea.Estado,
-                pFechaCreacion = tarea.FechaCreacion,
-                pDireccion = tarea.Lugar,
-                pDiaTarea = tarea.DiaTarea,
-                pHoraTarea = tarea.HoraTarea,
-                pAclaracion = tarea.Aclaracion,
-                pMonto = tarea.Monto,
-                pTipoLugar = tarea.TipoLugar,
-                pIdUsuarioSolicitante = tarea.IdUsuarioSolicitante,
-                pBarrio = tarea.Barrio
-            });
+            int registrosAfectados = connection.Execute(
+                "PublicarTarea",
+                new
+                {
+                    titulo = tarea.Titulo,
+                    descripcion = tarea.Descripcion,
+                    direccion = tarea.Lugar,
+                    barrio = tarea.Barrio,
+                    diaTarea = tarea.DiaTarea,
+                    horaTarea = tarea.HoraTarea,
+                    aclaracion = tarea.Aclaracion,
+                    monto = tarea.Monto,
+                    tipoLugar = tarea.TipoLugar,
+                    IdUsuarioSolicitante = tarea.IdUsuarioSolicitante
+                },
+                commandType: CommandType.StoredProcedure);
 
             return registrosAfectados > 0;
         }
@@ -209,39 +206,24 @@ public static class BD
 
     public static bool ModificarTarea(Tareas tarea)
     {
-        Tareas actual = ObtenerTareaPorId(tarea.IdTarea);
-        if (actual == null || !actual.Estado || ContarPostulantes(tarea.IdTarea) > 0)
-        {
-            return false;
-        }
-
-        string sql = @"UPDATE Tareas SET 
-            titulo = @pTitulo,
-            descripcion = @pDescripcion,
-            direccion = @pDireccion,
-            diaTarea = @pDiaTarea,
-            horaTarea = @pHoraTarea,
-            aclaracion = @pAclaracion,
-            monto = @pMonto,
-            tipoLugar = @pTipoLugar,
-            barrio = @pBarrio
-            WHERE IdTarea = @pIdTarea";
-
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            int registrosAfectados = connection.Execute(sql, new
-            {
-                pTitulo = tarea.Titulo,
-                pDescripcion = tarea.Descripcion,
-                pDireccion = tarea.Lugar,
-                pDiaTarea = tarea.DiaTarea,
-                pHoraTarea = tarea.HoraTarea,
-                pAclaracion = tarea.Aclaracion,
-                pMonto = tarea.Monto,
-                pTipoLugar = tarea.TipoLugar,
-                pBarrio = tarea.Barrio,
-                pIdTarea = tarea.IdTarea
-            });
+            int registrosAfectados = connection.Execute(
+                "ModificarTarea",
+                new
+                {
+                    IdTarea = tarea.IdTarea,
+                    titulo = tarea.Titulo,
+                    descripcion = tarea.Descripcion,
+                    direccion = tarea.Lugar,
+                    barrio = tarea.Barrio,
+                    diaTarea = tarea.DiaTarea,
+                    horaTarea = tarea.HoraTarea,
+                    aclaracion = tarea.Aclaracion,
+                    monto = tarea.Monto,
+                    tipoLugar = tarea.TipoLugar
+                },
+                commandType: CommandType.StoredProcedure);
 
             return registrosAfectados > 0;
         }
@@ -342,10 +324,12 @@ public static class BD
 
     public static bool AceptarTarea(int idTarea)
     {
-        string sql = "UPDATE Tareas SET estado = 0 WHERE IdTarea = @pId";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            int registrosAfectados = connection.Execute(sql, new { pId = idTarea });
+            int registrosAfectados = connection.Execute(
+                "CambiarEstadoTarea",
+                new { IdTarea = idTarea, estado = false },
+                commandType: CommandType.StoredProcedure);
             return registrosAfectados > 0;
         }
     }
@@ -358,10 +342,12 @@ public static class BD
 
     public static Tareas ObtenerTareaPorId(int idTarea)
     {
-        string sql = "SELECT * FROM Tareas WHERE IdTarea = @pId";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Tareas>(sql, new { pId = idTarea });
+            return connection.QueryFirstOrDefault<Tareas>(
+                "ObtenerTareaPorId",
+                new { idTarea },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
@@ -438,8 +424,13 @@ public static class BD
 
     public static int ContarPostulantes(int idTarea)
     {
-        List<Usuarios> lista = ObtenerPostuladosPorTarea(idTarea);
-        return lista.Count;
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.ExecuteScalar<int>(
+                "ContarPostulantes",
+                new { idTarea },
+                commandType: CommandType.StoredProcedure);
+        }
     }
 
     public static bool CancelarTarea(int idTarea)

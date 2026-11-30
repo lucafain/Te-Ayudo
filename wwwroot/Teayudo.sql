@@ -757,6 +757,277 @@ BEGIN
     END
 END
 GO
+/****** Object:  StoredProcedure [dbo].[ActualizarFotoPerfil]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ActualizarFotoPerfil]
+    @pFoto VARCHAR(MAX),
+    @pId INT
+AS
+BEGIN
+    UPDATE Usuarios 
+    SET fotoPerfil = @pFoto 
+    WHERE IdUsuario = @pId;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerPersonasQueAyudaron]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerPersonasQueAyudaron]
+    @pIdAdulto INT
+AS
+BEGIN
+    SELECT U.* 
+    FROM Usuarios U
+    INNER JOIN Postulaciones P ON U.IdUsuario = P.IdUsuario
+    INNER JOIN Tareas T ON P.IdTarea = T.IdTarea
+    WHERE T.IdUsuarioSolicitante = @pIdAdulto 
+      AND (P.estado = 'Aceptada' OR P.estado = 'Finalizada')
+    ORDER BY P.IdPostulacion DESC;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerTareasRealizadasPorJoven]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerTareasRealizadasPorJoven]
+    @pIdJoven INT
+AS
+BEGIN
+    SELECT T.* 
+    FROM Tareas T
+    INNER JOIN Postulaciones P ON T.IdTarea = P.IdTarea
+    WHERE P.IdUsuario = @pIdJoven 
+      AND (P.estado = 'Aceptada' OR P.estado = 'Finalizada')
+    ORDER BY T.IdTarea DESC;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerTareasDisponibles]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerTareasDisponibles]
+AS
+BEGIN
+    SELECT * 
+    FROM Tareas 
+    ORDER BY IdTarea DESC;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerTareasPendientes]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerTareasPendientes]
+    @pIdJoven INT
+AS
+BEGIN
+    SELECT T.* 
+    FROM Tareas T
+    WHERE (T.estado = 1 AND NOT EXISTS (SELECT 1 FROM Postulaciones P WHERE P.IdTarea = T.IdTarea AND P.IdUsuario = @pIdJoven))
+       OR EXISTS (
+           SELECT 1 
+           FROM Postulaciones P2 
+           WHERE P2.IdTarea = T.IdTarea 
+             AND P2.IdUsuario = @pIdJoven 
+             AND (P2.estado = 'Aceptada' OR P2.estado = 'Rechazada' OR P2.estado = 'Finalizada')
+       )
+    ORDER BY T.IdTarea DESC;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerEstadosPostulacionesJoven]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerEstadosPostulacionesJoven]
+    @pIdJoven INT
+AS
+BEGIN
+    SELECT * 
+    FROM Postulaciones 
+    WHERE IdUsuario = @pIdJoven 
+      AND (estado = 'Aceptada' OR estado = 'Rechazada' OR estado = 'Finalizada');
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[FinalizarTareaAceptada]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[FinalizarTareaAceptada]
+    @pIdTarea INT,
+    @pIdJoven INT
+AS
+BEGIN
+    UPDATE Postulaciones 
+    SET estado = 'Finalizada' 
+    WHERE IdTarea = @pIdTarea AND IdUsuario = @pIdJoven AND estado = 'Aceptada';
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[EsTareaFinalizada]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[EsTareaFinalizada]
+    @pIdTarea INT
+AS
+BEGIN
+    SELECT * 
+    FROM Postulaciones 
+    WHERE IdTarea = @pIdTarea AND estado = 'Finalizada';
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[EliminarTareaFinalizadaAdulto]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[EliminarTareaFinalizadaAdulto]
+    @pIdTarea INT
+AS
+BEGIN
+    DELETE FROM Postulaciones WHERE IdTarea = @pIdTarea;
+    DELETE FROM Tareas WHERE IdTarea = @pIdTarea;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[GuardarValoracionJoven]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[GuardarValoracionJoven]
+    @pCalificacion FLOAT,
+    @pPuntual BIT,
+    @pIdTarea INT
+AS
+BEGIN
+    UPDATE Postulaciones 
+    SET calificacion = @pCalificacion, puntual = @pPuntual 
+    WHERE IdTarea = @pIdTarea AND estado = 'Finalizada';
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[GuardarPostulacion]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[GuardarPostulacion]
+    @pIdUsuario INT,
+    @pIdTarea INT,
+    @pEstado VARCHAR(50),
+    @pCalificacion FLOAT,
+    @pPuntual BIT
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM Postulaciones WHERE IdUsuario = @pIdUsuario AND IdTarea = @pIdTarea)
+    BEGIN
+        UPDATE Postulaciones 
+        SET estado = @pEstado 
+        WHERE IdUsuario = @pIdUsuario AND IdTarea = @pIdTarea;
+    END
+    ELSE
+    BEGIN
+        INSERT INTO Postulaciones (IdUsuario, IdTarea, estado, calificacion, puntual)
+        VALUES (@pIdUsuario, @pIdTarea, @pEstado, @pCalificacion, @pPuntual);
+    END
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[ObtenerPostuladosPorTarea]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[ObtenerPostuladosPorTarea]
+    @pIdTarea INT
+AS
+BEGIN
+    SELECT U.* 
+    FROM Usuarios U
+    INNER JOIN Postulaciones P ON U.IdUsuario = P.IdUsuario
+    WHERE P.IdTarea = @pIdTarea 
+      AND (P.estado = 'Pendiente' OR P.estado = 'Aceptada');
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[CancelarTarea]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[CancelarTarea]
+    @pId INT
+AS
+BEGIN
+    UPDATE Postulaciones 
+    SET estado = 'Rechazada' 
+    WHERE IdTarea = @pId 
+      AND (estado = 'Pendiente' OR estado = 'Aceptada');
+
+    UPDATE Tareas 
+    SET estado = 0 
+    WHERE IdTarea = @pId;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[AceptarPostulante]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[AceptarPostulante]
+    @pIdTarea INT,
+    @pIdUsuario INT
+AS
+BEGIN
+    UPDATE Postulaciones 
+    SET estado = 'Aceptada' 
+    WHERE IdTarea = @pIdTarea AND IdUsuario = @pIdUsuario;
+
+    UPDATE Postulaciones 
+    SET estado = 'Rechazada' 
+    WHERE IdTarea = @pIdTarea AND IdUsuario != @pIdUsuario AND estado = 'Pendiente';
+
+    UPDATE Tareas 
+    SET estado = 0 
+    WHERE IdTarea = @pIdTarea;
+END
+GO
+
+/****** Object:  StoredProcedure [dbo].[RechazarPostulante]    Script Date: 30/11/2026 20:30:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[RechazarPostulante]
+    @pIdTarea INT,
+    @pIdUsuario INT
+AS
+BEGIN
+    UPDATE Postulaciones 
+    SET estado = 'Rechazada' 
+    WHERE IdTarea = @pIdTarea AND IdUsuario = @pIdUsuario;
+END
+GO
 USE [master]
 GO
 ALTER DATABASE [Te_Ayudo] SET  READ_WRITE 

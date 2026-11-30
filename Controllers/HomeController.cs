@@ -1415,4 +1415,40 @@ public class HomeController : Controller
 
         return View("Testing");
     }
+
+ public IActionResult Conversaciones()
+ {
+     Usuarios usuario = ObtenerUsuarioSesion();
+     if (usuario == null)
+     {
+         return RedirectToAction("Login", "Home");
+     }
+
+     if (usuario.esJoven)
+     {
+         return View("ConversacionesJoven");
+     }
+
+     return View("ConversacionesAdulto");
+ }
+
+ public IActionResult ChatDetalle(string nombre = "")
+ {
+     Usuarios usuario = ObtenerUsuarioSesion();
+     if (usuario == null)
+     {
+         return RedirectToAction("Login", "Home");
+     }
+
+     ViewBag.NombreChat = nombre;
+
+     if (usuario.esJoven)
+     {
+         return View("ChatDetalleJoven");
+     }
+
+     return View("ChatDetalleAdulto");
+ }
+ 
+ 
 }

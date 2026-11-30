@@ -1,0 +1,144 @@
+@{
+    ViewData["Title"] = "Chat";
+
+    string rutaFotoNav = "/img/user.svg";
+    bool tieneFotoPropia = false;
+    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
+    {
+        rutaFotoNav = ViewBag.FotoPerfilSesion;
+        tieneFotoPropia = true;
+    }
+
+    string nombreChat = "Julia Herrera";
+    if (ViewBag.NombreChat != null && ViewBag.NombreChat != "")
+    {
+        nombreChat = ViewBag.NombreChat;
+    }
+
+  
+    string[] textos = new string[7];
+    bool[] esAdulto = new bool[7];
+    textos[0] = "Hola, en cuanto llegas?";            esAdulto[0] = true;
+    textos[1] = "Hola ernesto, en 10 llego";          esAdulto[1] = false;
+    textos[2] = "Dale, avisame cuando asi te abro!";  esAdulto[2] = true;
+    textos[3] = "Perfecto!";                          esAdulto[3] = false;
+    textos[4] = "Nos vemos!";                         esAdulto[4] = true;
+    textos[5] = "Ya llegue";                          esAdulto[5] = false;
+    textos[6] = "Ya voy";                             esAdulto[6] = true;
+
+    string colorAdulto = "chat-burbuja--verde";
+    string colorJoven = "chat-burbuja--gris";
+    string claseMia = "chat-burbuja--izquierda " + colorAdulto;
+}
+
+<div class="joven-page">
+    <header class="header header--joven">
+        <a class="logo" href='@Url.Action("PrincipalAdulto", "Home")'>
+            <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
+        </a>
+
+        <button class="menu-toggle"
+                aria-expanded="false"
+                aria-controls="navigation"
+                aria-label="Abrir menú">
+            ☰
+        </button>
+
+        <nav id="navigation" aria-label="Navegación principal">
+            <a class="nav-button nav-button--joven" href='@Url.Action("Explorar", "Home")'>
+                Explorá
+            </a>
+
+            <a class="nav-button nav-button--joven" href='@Url.Action("PrincipalAdulto", "Home")#preguntas-adulto'>
+                Preguntas frecuentes
+            </a>
+
+            <a class="nav-button nav-button--joven" href='@Url.Action("MisAyudas", "Home")'>
+                Solicitá ayudas
+            </a>
+
+            <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
+                @if (tieneFotoPropia)
+                {
+                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                }
+                else
+                {
+                    <svg class="nav-perfil-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="20" cy="14.5" r="7" fill="#ffffff" stroke="#233645" stroke-width="2.5"/>
+                        <path d="M7 38 C7 27.5 13 23.5 20 23.5 C27 23.5 33 27.5 33 38 Z" fill="#ffffff" stroke="#233645" stroke-width="2.5"/>
+                    </svg>
+                }
+            </a>
+        </nav>
+    </header>
+
+    <main class="chat-main">
+        <section class="chat-tarjeta">
+            <div class="chat-cabecera">
+                <a class="chat-volver" href='@Url.Action("Conversaciones", "Home")' title="Volver a mensajes" aria-label="Volver a mensajes">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="55" height="55" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 14L4 9l5-5"></path>
+                        <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                    </svg>
+                </a>
+                <h1 class="chat-titulo">@nombreChat</h1>
+                <img src="/img/user.svg" alt="@nombreChat" class="chat-cabecera-avatar" />
+            </div>
+
+            <div class="chat-cuerpo chat-cuerpo--detalle">
+                <div class="chat-mensajes" id="chat-mensajes" data-clase-mio="@claseMia">
+                    @for (int i = 0; i < textos.Length; i++)
+                    {
+                        string clase = "chat-burbuja chat-burbuja--derecha " + colorJoven;
+                        if (esAdulto[i])
+                        {
+                            clase = "chat-burbuja chat-burbuja--izquierda " + colorAdulto;
+                        }
+                        <div class="@clase">@textos[i]</div>
+                    }
+                </div>
+
+                <div class="chat-enviar">
+                    <input type="text" id="chat-input" placeholder="Enviar mensaje..." onkeydown="teclaMensajeChat(event)" />
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content page">
+            <a class="logo" href='@Url.Action("Index", "Home")'>
+                <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
+            </a>
+
+            <div>
+                <h3>Te Ayudo</h3>
+                <a href='@Url.Action("Index", "Home")#nosotros'>Nuestra historia</a>
+                <a href='@Url.Action("Index", "Home")#valores'>Nuestros valores</a>
+            </div>
+
+            <div>
+                <h3>Ayudas</h3>
+                <a href='@Url.Action("SolicitarTarea", "Home")'>Solicita tus ayudas</a>
+                <a href='@Url.Action("MisAyudas", "Home")'>Ayudas pedidas</a>
+            </div>
+
+            <div>
+                <h3>Comunidad</h3>
+                <a href='@Url.Action("Explorar", "Home")'>Mapa y comunidad</a>
+            </div>
+
+            <div>
+                <h3>Mi cuenta</h3>
+                <a href='@Url.Action("Perfil", "Home")'>Ver mi perfil</a>
+                <a href='@Url.Action("CerrarSesion", "Home")'>Cerrar sesión</a>
+            </div>
+        </div>
+
+        <p class="copyright">
+            © <span id="year">2026</span> Te Ayudo.
+            Todos los derechos reservados.
+        </p>
+    </footer>
+</div>

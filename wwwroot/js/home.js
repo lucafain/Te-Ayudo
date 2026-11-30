@@ -1015,3 +1015,56 @@ function deshacerRechazoPostulante() {
         snackbar.style.display = 'none';
     }
 }
+function normalizarTexto(texto) {
+    return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+// Lista: filtra las personas mientras se escribe en el buscador
+function filtrarConversacionesChat() {
+    var textoBuscado = normalizarTexto(document.getElementById("chat-buscador").value.trim());
+    var filas = document.querySelectorAll(".chat-fila");
+    var cantidadVisibles = 0;
+
+    for (var i = 0; i < filas.length; i++) {
+        var nombre = normalizarTexto(filas[i].getAttribute("data-nombre"));
+        if (nombre.indexOf(textoBuscado) !== -1) {
+            filas[i].style.display = "";
+            cantidadVisibles++;
+        } else {
+            filas[i].style.display = "none";
+        }
+    }
+
+    var sinResultados = document.getElementById("chat-sin-resultados");
+    if (cantidadVisibles === 0) {
+        sinResultados.style.display = "block";
+    } else {
+        sinResultados.style.display = "none";
+    }
+}
+
+// Detalle: Enter muestra el mensaje como burbuja propia (no se guarda)
+function teclaMensajeChat(evento) {
+    if (evento.key === "Enter") {
+        evento.preventDefault();
+        enviarMensajeChat();
+    }
+}
+
+function enviarMensajeChat() {
+    var entrada = document.getElementById("chat-input");
+    var texto = entrada.value.trim();
+    if (texto === "") {
+        return;
+    }
+
+    // La clase de mi burbuja (lado y color) viene en data-clase-mio de la view
+    var contenedor = document.getElementById("chat-mensajes");
+    var burbuja = document.createElement("div");
+    burbuja.className = "chat-burbuja " + contenedor.getAttribute("data-clase-mio");
+    burbuja.textContent = texto;
+    contenedor.appendChild(burbuja);
+
+    entrada.value = "";
+    burbuja.scrollIntoView({ block: "nearest" });
+}

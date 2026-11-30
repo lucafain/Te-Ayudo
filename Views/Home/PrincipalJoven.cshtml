@@ -45,7 +45,9 @@
             <a class="nav-button nav-help" href='@Url.Action("RealizarAyudas", "Home")'>
                 Realiza ayudas
             </a>
-
+             <a class="nav-button nav-button--joven" href='@Url.Action("Conversaciones", "Home")'>
+                Conversaciones
+            </a>
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
                 @if (tieneFotoPropia)
                 {
@@ -95,7 +97,7 @@
                     <p>Realiza una <strong>Ayuda</strong></p>
                 </a>
 
-                <a class="joven-accion-item" href="#ultimas-actividades">
+                <a class="joven-accion-item" href="@Url.Action("Conversaciones", "Home")">
                     <div class="joven-accion-Verde">
                         <div class="joven-accion-Blanco">
                             <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="#115e2e">

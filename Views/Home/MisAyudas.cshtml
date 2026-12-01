@@ -1,18 +1,4 @@
-@{
-    ViewData["Title"] = "Ayudas pedidas";
-    List<Tareas> misTareas = ViewBag.MisTareas;
-    Dictionary<int, int> cantidadPostulantes = ViewBag.CantidadPostulantes;
-    Dictionary<int, Usuarios> jovenesAsignados = ViewBag.JovenesAsignados;
-    Dictionary<int, bool> tareasFinalizadas = ViewBag.TareasFinalizadas;
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<MisAyudasViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -43,9 +29,9 @@
                 Conversaciones
             </a>
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -75,7 +61,7 @@
                 </div>
             }
 
-            @if (misTareas != null && misTareas.Count > 0)
+            @if (Model.Tareas.Count > 0)
             {
                 <div class="ar-listado-layout">
                     <aside class="ar-filtros" aria-label="Filtros de tareas">
@@ -98,57 +84,29 @@
                     </aside>
 
                     <div class="ayudas-grid">
-                        @foreach (Tareas tarea in misTareas)
+                        @foreach (MisAyudaItemViewModel item in Model.Tareas)
                         {
-                            int postulantes = 0;
-                            if (cantidadPostulantes != null && cantidadPostulantes.ContainsKey(tarea.IdTarea))
+                            @if (item.Finalizada)
                             {
-                                postulantes = cantidadPostulantes[tarea.IdTarea];
-                            }
-
-                            Usuarios jovenAsignado = null;
-                            if (jovenesAsignados != null && jovenesAsignados.ContainsKey(tarea.IdTarea))
-                            {
-                                jovenAsignado = jovenesAsignados[tarea.IdTarea];
-                            }
-
-                            bool esFinalizada = false;
-                            if (tareasFinalizadas != null && tareasFinalizadas.ContainsKey(tarea.IdTarea))
-                            {
-                                esFinalizada = tareasFinalizadas[tarea.IdTarea];
-                            }
-
-                            string fechaCreacion = "";
-                            string fechaOrden = "";
-                            if (tarea.FechaCreacion.Year > 1)
-                            {
-                                fechaCreacion = tarea.FechaCreacion.ToString("dd/MM/yyyy");
-                                fechaOrden = tarea.FechaCreacion.ToString("yyyyMMddHHmmssfff");
-                            }
-
-                            string precioOrden = tarea.Monto.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-                            if (esFinalizada)
-                            {
-                                <article class="ayuda-card ayuda-card--aceptada" data-tipo-ayuda="finalizada" data-fecha="@fechaOrden" data-precio="@precioOrden" data-id="@tarea.IdTarea">
+                                <article class="ayuda-card ayuda-card--aceptada" data-tipo-ayuda="finalizada" data-fecha="@item.FechaOrden" data-precio="@item.PrecioOrden" data-id="@item.Tarea.IdTarea">
                                     <div class="ayuda-card-top ayuda-card-top--aceptada">
-                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">$@tarea.Monto</span>
-                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">@fechaCreacion</span>
+                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">$@item.Tarea.Monto</span>
+                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">@item.FechaCreacion</span>
                                     </div>
 
                                     <div class="ayuda-card-body">
                                         <div>
-                                            <h3 class="ayuda-card-title">@tarea.Titulo</h3>
+                                            <h3 class="ayuda-card-title">@item.Tarea.Titulo</h3>
                                             <p class="ayuda-card-subtitulo-aceptada">Tarea finalizada</p>
                                         </div>
 
                                         <div class="ayuda-card-botones">
-                                            <a class="btn-ayuda-verde" href='@Url.Action("TicketAyuda", "Home", new { idTarea = tarea.IdTarea })'>
+                                            <a class="btn-ayuda-verde" href='@Url.Action("TicketAyuda", "Home", new { idTarea = item.Tarea.IdTarea })'>
                                                 Ver detalle
                                             </a>
 
                                             <form action='@Url.Action("EliminarTareaFinalizada", "Home")' method="post" style="display: inline;">
-                                                <input type="hidden" name="idTarea" value="@tarea.IdTarea" />
+                                                <input type="hidden" name="idTarea" value="@item.Tarea.IdTarea" />
                                                 <button type="submit" class="btn-ayuda-verde">
                                                     Eliminar
                                                 </button>
@@ -159,61 +117,50 @@
                             }
                             else
                             {
-                                string tipoAyuda = "activa";
-                                if (!tarea.Estado && jovenAsignado == null)
-                                {
-                                    tipoAyuda = "cancelada";
-                                }
-
-                                <article class="ayuda-card" data-tipo-ayuda="@tipoAyuda" data-fecha="@fechaOrden" data-precio="@precioOrden" data-id="@tarea.IdTarea">
+                                <article class="ayuda-card" data-tipo-ayuda="@item.TipoAyuda" data-fecha="@item.FechaOrden" data-precio="@item.PrecioOrden" data-id="@item.Tarea.IdTarea">
                                     <div class="ayuda-card-top">
-                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">$@tarea.Monto</span>
-                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">@fechaCreacion</span>
+                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">$@item.Tarea.Monto</span>
+                                        <span class="ayuda-card-monto ayuda-card-monto--blanco">@item.FechaCreacion</span>
                                     </div>
 
                                     <div class="ayuda-card-body">
                                         <div>
-                                            <h3 class="ayuda-card-title">@tarea.Titulo</h3>
-                                            @if (jovenAsignado != null)
+                                            <h3 class="ayuda-card-title">@item.Tarea.Titulo</h3>
+                                            @if (item.TieneJovenAsignado)
                                             {
-                                                string nombreAsignado = jovenAsignado.Nombre + " " + jovenAsignado.Apellido;
-                                                if (nombreAsignado.Replace(" ", "") == "")
-                                                {
-                                                    nombreAsignado = jovenAsignado.Email;
-                                                }
                                                 <p class="ayuda-card-postulantes" style="color: #0d6e2b; font-weight: 600;">
-                                                    Realiza: @nombreAsignado
+                                                    Realiza: @item.NombreJovenAsignado
                                                 </p>
                                             }
-                                            else if (postulantes == 1)
+                                            else if (item.Postulantes == 1)
                                             {
                                                 <p class="ayuda-card-postulantes">1 postulante</p>
                                             }
                                             else
                                             {
-                                                <p class="ayuda-card-postulantes">@postulantes postulantes</p>
+                                                <p class="ayuda-card-postulantes">@item.Postulantes postulantes</p>
                                             }
                                         </div>
 
                                         <div class="ayuda-card-botones">
-                                            @if (tarea.Estado || jovenAsignado != null)
+                                            @if (item.PuedeVerPostulantes)
                                             {
-                                                <a class="btn-ayuda-verde" href='@Url.Action("PostulantesTarea", "Home", new { idTarea = tarea.IdTarea })'>
+                                                <a class="btn-ayuda-verde" href='@Url.Action("PostulantesTarea", "Home", new { idTarea = item.Tarea.IdTarea })'>
                                                     Ver más
                                                 </a>
                                             }
                                             else
                                             {
-                                                <a class="btn-ayuda-verde" href='@Url.Action("SolicitarTarea", "Home", new { idTarea = tarea.IdTarea })'>
+                                                <a class="btn-ayuda-verde" href='@Url.Action("SolicitarTarea", "Home", new { idTarea = item.Tarea.IdTarea })'>
                                                     Solicitar otra vez
                                                 </a>
                                             }
 
-                                            @if (tarea.Estado)
+                                            @if (item.Tarea.Estado)
                                             {
-                                                @if (postulantes == 0 && jovenAsignado == null)
+                                                @if (item.PuedeModificar)
                                                 {
-                                                    <a class="btn-ayuda-verde" href='@Url.Action("ModificarTarea", "Home", new { idTarea = tarea.IdTarea })'>
+                                                    <a class="btn-ayuda-verde" href='@Url.Action("ModificarTarea", "Home", new { idTarea = item.Tarea.IdTarea })'>
                                                         Modificar
                                                     </a>
                                                 }
@@ -225,7 +172,7 @@
                                                 }
 
                                                 <form action='@Url.Action("CancelarTarea", "Home")' method="post" style="display: inline;">
-                                                    <input type="hidden" name="idTarea" value="@tarea.IdTarea" />
+                                                    <input type="hidden" name="idTarea" value="@item.Tarea.IdTarea" />
                                                     <button type="submit" class="btn-ayuda-rojo">Cancelar</button>
                                                 </form>
                                             }

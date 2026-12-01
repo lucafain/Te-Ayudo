@@ -1,6 +1,4 @@
-@{
-    ViewData["Title"] = "Solicitar una tarea"; string? esJoven = ViewBag.esJoven as string;
-}
+@inherits LayoutRazorPage<dynamic>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,7 +46,7 @@
     </header>
     <main class="wrap destination">
         <!-- Depende cuál sea el nombre que le pongamos al tipo de usuario -->
-        @if (esJoven == "Joven")
+        @if (ViewBag.esJoven == "Joven")
         {
             <h1>Ayudas para realizar</h1>
         }
@@ -60,7 +58,7 @@
             <div class="grid_3x2">
                 <h2>Hacer las compras</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                     {
                         <button class="success">Ver más</button>
                     }
@@ -74,7 +72,7 @@
             <div>
                 <h2>Pasear al perro</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                     {
                         <button class="success">Ver más</button>
                     }
@@ -88,7 +86,7 @@
             <div>
                 <h2>Limpiar el baño</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                     {
                         <button class="success">Ver más</button>
                     }
@@ -102,7 +100,7 @@
             <div>
                <h2>Barrer el comedor</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                 
                     {
                         <button class="success">Ver más</button>
@@ -117,7 +115,7 @@
             <div>
                 <h2>Limpiar las ventanas</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                     {
                         <button class="success">Ver más</button>
                     }
@@ -131,7 +129,7 @@
             <div>
                 <h2>Lavar los platos</h2>
                 <div class="flexbox">
-                    @if (esJoven == "Joven")
+                    @if (ViewBag.esJoven == "Joven")
                     {
                         <button class="success">Ver más</button>
                     }
@@ -142,7 +140,7 @@
                     }
                 </div>
             </div>
-            @if (esJoven == "Joven")
+            @if (ViewBag.esJoven == "Joven")
             {
                 <button class="principal">Realizá una nueva Ayuda</button>
             }

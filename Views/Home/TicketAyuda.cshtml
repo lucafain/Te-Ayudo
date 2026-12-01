@@ -1,84 +1,4 @@
-@{
-    ViewData["Title"] = "Ticket de Ayuda realizada";
-    Tareas tarea = ViewBag.Tarea;
-    Usuarios solicitante = ViewBag.Solicitante;
-    Usuarios jovenAsignado = ViewBag.JovenAsignado;
-
-    int idTarea = 1;
-    string tituloTarea = "Hacer las compras";
-    string direccionMostrar = "CABA";
-    string montoMostrar = "5000";
-    DateTime fechaBase = DateTime.Now;
-    TimeSpan horaInicio = new TimeSpan(15, 0, 0);
-
-    if (tarea != null)
-    {
-        idTarea = tarea.IdTarea;
-        if (tarea.Titulo != null && tarea.Titulo != "")
-        {
-            tituloTarea = tarea.Titulo;
-        }
-        if (tarea.Lugar != null && tarea.Lugar != "")
-        {
-            direccionMostrar = tarea.Lugar;
-        }
-        else if (tarea.Barrio != null && tarea.Barrio != "")
-        {
-            direccionMostrar = tarea.Barrio;
-        }
-        if (tarea.Monto > 0)
-        {
-            montoMostrar = tarea.Monto.ToString("0");
-        }
-        if (tarea.DiaTarea.Year > 1)
-        {
-            fechaBase = tarea.DiaTarea;
-        }
-        else if (tarea.FechaCreacion.Year > 1)
-        {
-            fechaBase = tarea.FechaCreacion;
-        }
-        if (tarea.HoraTarea.TotalMinutes > 0)
-        {
-            horaInicio = tarea.HoraTarea;
-        }
-    }
-
-    int idTicket = 84900 + idTarea;
-    TimeSpan horaFin = horaInicio.Add(new TimeSpan(1, 20, 0));
-
-    string fechaCorta = fechaBase.ToString("dd/MM/yy");
-    string horaInicioTexto = horaInicio.ToString(@"hh\:mm") + "hs";
-    string horaFinTexto = horaFin.ToString(@"hh\:mm") + "hs";
-
-    string nombreCliente = "Adulto mayor";
-    if (solicitante != null)
-    {
-        nombreCliente = solicitante.Nombre + " " + solicitante.Apellido;
-        if (nombreCliente.Replace(" ", "") == "")
-        {
-            nombreCliente = solicitante.Email;
-        }
-    }
-
-    string nombreJoven = "Tobías";
-    if (jovenAsignado != null)
-    {
-        nombreJoven = jovenAsignado.Nombre + " " + jovenAsignado.Apellido;
-        if (nombreJoven.Replace(" ", "") == "")
-        {
-            nombreJoven = jovenAsignado.Email;
-        }
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<TicketAyudaViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -109,9 +29,9 @@
                 Conversaciones
             </a>
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -137,26 +57,26 @@
                     <div class="ticket-info-bloque">
                         <div class="ticket-grupo">
                             <h3 class="ticket-seccion-titulo">Estado de la Ayuda</h3>
-                            <p><span class="ticket-label">ID:</span> #@("T-" + idTicket)</p>
-                            <p><span class="ticket-label">Fecha:</span> @fechaCorta (@horaInicioTexto-@horaFinTexto)</p>
+                            <p><span class="ticket-label">ID:</span> #@Model.IdTicket</p>
+                            <p><span class="ticket-label">Fecha:</span> @Model.Fecha (@Model.HoraInicio-@Model.HoraFin)</p>
                         </div>
 
                         <div class="ticket-grupo">
                             <h3 class="ticket-seccion-titulo">Datos del cliente</h3>
-                            <p><span class="ticket-label">Nombre y Apellido:</span> @nombreCliente</p>
-                            <p><span class="ticket-label">Dirección:</span> @direccionMostrar</p>
+                            <p><span class="ticket-label">Nombre y Apellido:</span> @Model.NombreCliente</p>
+                            <p><span class="ticket-label">Dirección:</span> @Model.Direccion</p>
                         </div>
 
                         <div class="ticket-grupo">
                             <h3 class="ticket-seccion-titulo">Detalle Financiero</h3>
-                            <p><span class="ticket-label">Monto Total Cobrado:</span> $@montoMostrar</p>
+                            <p><span class="ticket-label">Monto Total Cobrado:</span> $@Model.Monto</p>
                             <p><span class="ticket-label">Método de Pago Utilizado:</span> Efectivo</p>
                         </div>
 
                         <div class="ticket-grupo">
                             <h3 class="ticket-seccion-titulo">Resumen del Servicio Prestado</h3>
-                            <p><span class="ticket-label">Tarea:</span> @tituloTarea</p>
-                            <p><span class="ticket-label">Duración:</span> @horaInicioTexto-@horaFinTexto (1h y 20min)</p>
+                            <p><span class="ticket-label">Tarea:</span> @Model.TituloTarea</p>
+                            <p><span class="ticket-label">Duración:</span> @Model.HoraInicio-@Model.HoraFin (1h y 20min)</p>
                         </div>
                     </div>
 
@@ -191,19 +111,18 @@
                     </p>
 
                     <p class="valoracion-califica">
-                        Califica a <strong>@nombreJoven</strong>
+                        Califica a <strong>@Model.NombreJoven</strong>
                     </p>
 
                     <form action='@Url.Action("GuardarValoracion", "Home")' method="post" class="valoracion-form">
-                        <input type="hidden" name="idTarea" value="@idTarea" />
+                        <input type="hidden" name="idTarea" value="@Model.IdTarea" />
                         <input type="hidden" name="Calificacion" id="inputCalificacionJoven" value="5" />
                         <input type="hidden" name="Puntual" id="inputPuntualJoven" value="true" />
 
                         <div class="valoracion-estrellas" id="contenedorEstrellasValoracion">
-                            @for (int i = 1; i <= 5; i++)
+                            @foreach (int estrella in Model.Estrellas)
                             {
-                                int valorEstrella = i;
-                                <button type="button" class="estrella-btn" data-valor="@valorEstrella" onclick="seleccionarEstrellaValoracion(@valorEstrella)" aria-label="@valorEstrella estrellas">
+                                <button type="button" class="estrella-btn" data-valor="@estrella" onclick="seleccionarEstrellaValoracion(@estrella)" aria-label="@estrella estrellas">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" stroke="#4b5563" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="estrella-svg">
                                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                                     </svg>

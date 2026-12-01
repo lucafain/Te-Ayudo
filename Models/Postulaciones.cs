@@ -6,8 +6,8 @@ public class Postulaciones
     public int IdUsuario { get; set; }
     public int IdTarea { get; set; }
     public string Estado { get; set; }
-    public double Calificacion { get; set; }
-    public bool Puntual { get; set; }
+    public double? Calificacion { get; set; }
+    public bool? Puntual { get; set; }
 
     public Postulaciones()
     {

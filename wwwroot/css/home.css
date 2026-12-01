@@ -1448,7 +1448,7 @@ footer {
     margin-bottom: 26px;
 }
 
-/* ¿Que necesitás hacer? */
+/* ¿Qué necesitás hacer? */
 
 .joven-acciones-grid {
     display: grid;
@@ -1528,7 +1528,7 @@ footer {
     padding: 0 4px 6px;
 }
 
-/* Ultimas actividades */
+/* Últimas actividades */
 
 .joven-actividades-caja {
     background: #68bd36;
@@ -4052,6 +4052,28 @@ footer {
     width: 75.5%;
     margin: auto auto clamp(16px, 1.7vw, 33px);
     padding-top: clamp(24px, 3vw, 60px);
+}
+
+.chat-enviar form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chat-enviar form input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+}
+
+.chat-enviar form button {
+    min-height: clamp(44px, 3.6vw, 69px);
+    padding: 0 clamp(16px, 2vw, 38px);
+    border: 0;
+    border-radius: 999px;
+    background: var(--verde-oscuro);
+    color: #ffffff;
+    font-size: clamp(15px, 1.5vw, 28px);
 }
 
 @media (max-width: 760px) {

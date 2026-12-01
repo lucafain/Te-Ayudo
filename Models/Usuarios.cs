@@ -13,7 +13,7 @@ public class Usuarios
     public DateTime FechaRegistro { get; set; }
     public bool esJoven { get; set; }
     public string Contrasena { get; set; }
-    public bool AceptaTerminos { get; set; }
+    public bool? AceptaTerminos { get; set; }
     public string FotoPerfil { get; set; }
     public string Barrio { get; set; }
 

@@ -1,57 +1,4 @@
-@{
-    ViewData["Title"] = "Detalle de la ayuda";
-    Tareas tarea = ViewBag.Tarea;
-    Usuarios solicitante = ViewBag.Solicitante;
-
-    int idTarea = 0;
-    string titulo = "";
-    string lugar = "";
-    string descripcion = "";
-    string aclaracion = "";
-    DateTime fechaMostrar = DateTime.Now;
-    string horaMostrar = "15:00";
-
-    if (tarea != null)
-    {
-        idTarea = tarea.IdTarea;
-        titulo = tarea.Titulo;
-        lugar = tarea.Lugar;
-        descripcion = tarea.Descripcion;
-        aclaracion = tarea.Aclaracion;
-        if (tarea.DiaTarea.Year > 1)
-        {
-            fechaMostrar = tarea.DiaTarea;
-        }
-        else if (tarea.FechaCreacion.Year > 1)
-        {
-            fechaMostrar = tarea.FechaCreacion;
-        }
-        horaMostrar = tarea.HoraTarea.ToString(@"hh\:mm");
-    }
-
-    string nombreSolicitante = "Adulto mayor";
-    string srcFoto = "/img/user.svg";
-    if (solicitante != null)
-    {
-        nombreSolicitante = solicitante.Nombre + " " + solicitante.Apellido;
-        if (nombreSolicitante.Replace(" ", "") == "")
-        {
-            nombreSolicitante = solicitante.Email;
-        }
-        if (solicitante.FotoPerfil != null && solicitante.FotoPerfil != "")
-        {
-            srcFoto = solicitante.FotoPerfil;
-        }
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<DetalleAyudaViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -89,9 +36,9 @@
             </a>
 
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -105,21 +52,21 @@
     </header>
 
     <main class="joven-main">
-        <section class="detalle-ayuda-contenedor" id="detalleAyudaFetchContainer" data-id-tarea="@idTarea">
+        <section class="detalle-ayuda-contenedor" id="detalleAyudaFetchContainer" data-id-tarea="@Model.IdTarea">
             <div class="detalle-ayuda-card">
-                <img id="detalleTareaFoto" src="@srcFoto" alt="@nombreSolicitante" class="detalle-ayuda-foto" />
+                <img id="detalleTareaFoto" src="@Model.FotoSolicitante" alt="@Model.NombreSolicitante" class="detalle-ayuda-foto" />
 
                 <div class="detalle-ayuda-info">
-                    <h1 id="detalleTareaSolicitante" class="detalle-ayuda-nombre">@nombreSolicitante</h1>
+                    <h1 id="detalleTareaSolicitante" class="detalle-ayuda-nombre">@Model.NombreSolicitante</h1>
 
-                    <p id="detalleTareaTitulo" class="detalle-ayuda-linea">@titulo</p>
-                    <p id="detalleTareaLugar" class="detalle-ayuda-linea">@lugar</p>
-                    <p id="detalleTareaFechaHora" class="detalle-ayuda-linea">@fechaMostrar.ToString("dd/MM/yyyy") @horaMostrar hs</p>
+                    <p id="detalleTareaTitulo" class="detalle-ayuda-linea">@Model.Titulo</p>
+                    <p id="detalleTareaLugar" class="detalle-ayuda-linea">@Model.Lugar</p>
+                    <p id="detalleTareaFechaHora" class="detalle-ayuda-linea">@Model.FechaHora hs</p>
                     <p id="detalleTareaDescripcion" class="detalle-ayuda-descripcion">
-                        @descripcion
-                        @if (aclaracion != null && aclaracion != "")
+                        @Model.Descripcion
+                        @if (Model.Aclaracion != null && Model.Aclaracion != "")
                         {
-                            <span> · @aclaracion</span>
+                            <span> · @Model.Aclaracion</span>
                         }
                     </p>
 
@@ -129,7 +76,7 @@
                         </a>
 
                         <form action='@Url.Action("Postularse", "Home")' method="post" style="display: inline;">
-                            <input type="hidden" name="idTarea" value="@idTarea" />
+                            <input type="hidden" name="idTarea" value="@Model.IdTarea" />
                             <button type="submit" class="btn-detalle-postular">
                                 Postularme ahora
                             </button>

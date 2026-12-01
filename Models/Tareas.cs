@@ -16,11 +16,12 @@ public class Tareas
     public DateTime DiaTarea { get; set; }
     public DateTime DiaFecha { get; set; }
     public TimeSpan HoraTarea { get; set; }
-    public string Aclaracion { get; set; }
+    public string? Aclaracion { get; set; }
     public double Monto { get; set; }
     public string TipoLugar { get; set; }
     public int IdUsuarioSolicitante { get; set; }
     public string Barrio { get; set; }
+    public int DistanciaKm { get; set; }
 
     public Tareas()
     {

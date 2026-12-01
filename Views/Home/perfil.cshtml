@@ -1,13 +1,4 @@
-@{
-    ViewData["Title"] = "Perfil";
-    bool esJoven = ViewBag.EsJoven is bool valorEsJoven && valorEsJoven;
-    string fotoUrl = "/img/user.svg";
-    if (ViewBag.FotoPerfil != null && ViewBag.FotoPerfil != "")
-    {
-        fotoUrl = ViewBag.FotoPerfil;
-    }
-}
-
+@inherits LayoutRazorPage<dynamic>
 <main class="auth-page">
     <section class="auth-card auth-card--narrow">
         <h1 class="auth-title">Perfil de usuario</h1>
@@ -28,7 +19,7 @@
         }
 
         <div class="text-center" style="margin-bottom: 18px;">
-            <img class="profile-photo" src="@fotoUrl" alt="Foto de perfil" />
+            <img class="profile-photo" src="@ViewBag.FotoPerfil" alt="Foto de perfil" />
 
             <form action='@Url.Action("ActualizarFotoPerfil", "Home")' method="post" enctype="multipart/form-data" style="margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
                 <div class="field upload-field" style="margin: 0; align-items: center;">
@@ -53,11 +44,11 @@
             <p><strong>Calle:</strong> @ViewBag.Calle</p>
             <p><strong>Dirección:</strong> @ViewBag.Direccion</p>
             <p><strong>Código postal:</strong> @ViewBag.CodigoPostal</p>
-            <p><strong>Tipo de usuario:</strong> @ViewBag.esJoven</p>
+            <p><strong>Tipo de usuario:</strong> @ViewBag.TipoUsuario</p>
         </div>
 
         <div class="auth-actions" style="gap: 12px;">
-            @if (esJoven)
+            @if (ViewBag.EsJoven)
             {
                 <a class="auth-button auth-button--secondary" href='@Url.Action("PrincipalJoven", "Home")'>Ir al inicio</a>
             }

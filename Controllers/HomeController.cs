@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using TeAyudo.Models;
 
 namespace TeAyudo.Controllers;
@@ -12,6 +14,35 @@ public class HomeController : Controller
     public HomeController(IWebHostEnvironment environment)
     {
         _environment = environment;
+    }
+
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        string action = Convert.ToString(context.RouteData.Values["action"]) ?? "";
+        switch (action)
+        {
+            case "Index": ViewData["Title"] = "Inicio"; break;
+            case "Login": ViewData["Title"] = "Login"; break;
+            case "SolicitarTarea": ViewData["Title"] = "Solicitar Ayuda"; break;
+            case "Trabajar": ViewData["Title"] = "Trabajá con nosotros"; break;
+            case "RegistroJoven": ViewData["Title"] = "Trabajá con nosotros"; break;
+            case "RegistroMayor": ViewData["Title"] = "Registrarse"; break;
+            case "OlvideContrasena": ViewData["Title"] = "Olvidé mi contraseña"; break;
+            case "Perfil": ViewData["Title"] = "Perfil"; break;
+            case "PrincipalJoven": ViewData["Title"] = "Inicio Joven"; break;
+            case "PrincipalAdulto": ViewData["Title"] = "Inicio Adulto"; break;
+            case "Explorar": ViewData["Title"] = "Explorá"; break;
+            case "RealizarAyudas": ViewData["Title"] = "Ayudas Para Realizar"; break;
+            case "DetalleAyuda": ViewData["Title"] = "Detalle de la ayuda"; break;
+            case "Postulados": ViewData["Title"] = "Postulados"; break;
+            case "MisAyudas": ViewData["Title"] = "Ayudas pedidas"; break;
+            case "TicketAyuda": ViewData["Title"] = "Ticket de Ayuda realizada"; break;
+            case "ModificarTarea": ViewData["Title"] = "Modificar ayuda"; break;
+            case "PostulantesTarea": ViewData["Title"] = "Postulantes"; break;
+            case "Privacy": ViewData["Title"] = "Políticas de privacidad"; break;
+            case "Error": ViewData["Title"] = "Error"; break;
+        }
+        base.OnActionExecuting(context);
     }
 
     public IActionResult Index()
@@ -80,7 +111,36 @@ public class HomeController : Controller
         listaPreguntas.Add(new ContenidoItem("¿Cómo puedo sumarme?", "Desde Trabajá con nosotros podés acceder al registro para jóvenes."));
         ViewBag.Preguntas = listaPreguntas;
 
-        return View();
+        HomeIndexViewModel model = new HomeIndexViewModel
+        {
+            Presentacion = listaPresentacion,
+            SobreNosotros = listaSobreNosotros,
+            Pasos = new List<HomeStepViewModel>(),
+            Valores = new List<HomeValueViewModel>(),
+            Preguntas = listaPreguntas
+        };
+        for (int i = 0; i < listaPasos.Count; i++)
+        {
+            ContenidoItem paso = listaPasos[i];
+            model.Pasos.Add(new HomeStepViewModel
+            {
+                Numero = (i + 1).ToString(),
+                Titulo = paso.Titulo,
+                Texto = paso.Texto,
+                Icono = Url.Content("~/img/" + paso.Icono)
+            });
+        }
+        foreach (ContenidoItem valor in listaValores)
+        {
+            model.Valores.Add(new HomeValueViewModel
+            {
+                Titulo = valor.Titulo,
+                Icono = Url.Content("~/img/" + valor.Icono),
+                Texto = valor.Texto
+            });
+        }
+
+        return View(model);
     }
 
     public IActionResult Ingresar()
@@ -145,7 +205,7 @@ public class HomeController : Controller
             return RedirectToAction("PrincipalJoven", "Home");
         }
 
-        ViewBag.UsuarioActual = usuario;
+        SolicitarTareaViewModel model = CrearSolicitudViewModel(usuario, null);
         if (idTarea > 0)
         {
             try
@@ -153,7 +213,7 @@ public class HomeController : Controller
                 Tareas tarea = BD.ObtenerTareaPorId(idTarea);
                 if (tarea != null && tarea.IdUsuarioSolicitante == usuario.IdUsuario)
                 {
-                    ViewBag.TareaRepetir = tarea;
+                    model = CrearSolicitudViewModel(usuario, tarea);
                 }
             }
             catch
@@ -162,7 +222,7 @@ public class HomeController : Controller
                 ViewBag.ErrorMessage = "No se pudo cargar la tarea cancelada. Podés completar una solicitud nueva.";
             }
         }
-        return View();
+        return View(model);
     }
 
     [HttpPost]
@@ -178,7 +238,7 @@ public class HomeController : Controller
             return RedirectToAction("PrincipalJoven", "Home");
         }
 
-        ViewBag.UsuarioActual = usuarioActual;
+        SolicitarTareaViewModel model = CrearSolicitudViewModel(usuarioActual, null);
 
         if (Titulo == null) Titulo = "";
         if (Descripcion == null) Descripcion = "";
@@ -191,7 +251,7 @@ public class HomeController : Controller
         if (Titulo == "" || Descripcion == "" || Lugar == "" || DiaHora == "")
         {
             ViewBag.ErrorMessage = "Por favor complete el nombre de la ayuda, la descripción, el lugar y la fecha/hora.";
-            return View();
+            return View(model);
         }
 
         if (Titulo.Length > 50) Titulo = Titulo.Substring(0, 50);
@@ -237,8 +297,8 @@ public class HomeController : Controller
         bool resultado = BD.GuardarTarea(nuevaTarea);
         if (!resultado)
         {
-            ViewBag.ErrorMessage = "No se pudo guardar la tarea en la base de datos.";
-            return View();
+            ViewBag.ErrorMessage = "No se pudo guardar la tarea.";
+            return View(model);
         }
 
         return RedirectToAction("MisAyudas", "Home", new { mensaje = "¡Tu solicitud de ayuda (" + Titulo + ") ha sido publicada!" });
@@ -432,6 +492,7 @@ public class HomeController : Controller
         }
 
         ViewBag.Contrasena = usuario.Contrasena;
+        ViewData["Title"] = "Tu contraseña";
         return View("MostrarContraseña");
     }
 
@@ -457,13 +518,13 @@ public class HomeController : Controller
         ViewBag.EsJoven = usuario.esJoven;
         if (usuario.esJoven)
         {
-            ViewBag.esJoven = "Joven";
+            ViewBag.TipoUsuario = "Joven";
         }
         else
         {
-            ViewBag.esJoven = "Adulto mayor";
+            ViewBag.TipoUsuario = "Adulto mayor";
         }
-        ViewBag.FotoPerfil = usuario.FotoPerfil;
+        ViewBag.FotoPerfil = RutaFoto(usuario.FotoPerfil);
 
         return View("perfil");
     }
@@ -481,7 +542,7 @@ public class HomeController : Controller
         if (rutaNueva != "")
         {
             BD.ActualizarFotoPerfil(usuario.IdUsuario, rutaNueva);
-            return RedirectToAction("Perfil", "Home", new { mensaje = "¡Foto de perfil actualizada y guardada en la base de datos!" });
+            return RedirectToAction("Perfil", "Home", new { mensaje = "¡Foto de perfil actualizada y guardada exitosamente!" });
         }
 
         return RedirectToAction("Perfil", "Home");
@@ -499,26 +560,34 @@ public class HomeController : Controller
             return RedirectToAction("PrincipalAdulto", "Home");
         }
 
-        List<Tareas> tareasRealizadas = BD.ObtenerTareasRealizadasPorJoven(joven.IdUsuario);
-        Dictionary<int, Usuarios> solicitantes = new Dictionary<int, Usuarios>();
-        foreach (Tareas tarea in tareasRealizadas)
+        List<TareaConUsuario> tareasRealizadas = BD.ObtenerTareasRealizadasConSolicitante(joven.IdUsuario);
+
+        PrincipalViewModel model = new PrincipalViewModel
         {
-            if (!solicitantes.ContainsKey(tarea.IdUsuarioSolicitante))
+            NombreUsuario = NombreUsuario(joven, "Usuario"),
+            Navegacion = CrearNavegacion(joven.FotoPerfil)
+        };
+        foreach (TareaConUsuario tareaConUsuario in tareasRealizadas)
+        {
+            Tareas tarea = tareaConUsuario.Tarea;
+            Usuarios solicitante = tareaConUsuario.Usuario;
+            DateTime fecha = tarea.FechaCreacion;
+            if (tarea.DiaTarea.Year > 1)
             {
-                Usuarios solicitante = BD.ObtenerUsuarioPorId(tarea.IdUsuarioSolicitante);
-                if (solicitante != null)
-                {
-                    solicitantes.Add(tarea.IdUsuarioSolicitante, solicitante);
-                }
+                fecha = tarea.DiaTarea;
             }
+            model.Actividades.Add(new ActividadViewModel
+            {
+                IdUsuario = tarea.IdUsuarioSolicitante,
+                Titulo = tarea.Titulo,
+                NombreUsuario = NombreUsuario(solicitante, "Adulto mayor"),
+                FotoUsuario = FotoPersona(solicitante),
+                Monto = tarea.Monto.ToString(),
+                Fecha = fecha.ToString("d/M/yy")
+            });
         }
 
-        ViewBag.Joven = joven;
-        ViewBag.UltimosAyudados = BD.ObtenerUltimosAyudados(joven.IdUsuario);
-        ViewBag.TareasDisponibles = tareasRealizadas;
-        ViewBag.Solicitantes = solicitantes;
-
-        return View("PrincipalJoven");
+        return View("PrincipalJoven", model);
     }
 
     public IActionResult PrincipalAdulto()
@@ -534,30 +603,38 @@ public class HomeController : Controller
         }
 
         List<Tareas> misTareas = BD.ObtenerTareasPorSolicitante(adulto.IdUsuario);
-        List<Tareas> tareasConJoven = new List<Tareas>();
-        Dictionary<int, Usuarios> jovenesAsignados = new Dictionary<int, Usuarios>();
+        List<TareaConUsuario> tareasConJoven = BD.ObtenerTareasConJovenAsignado(adulto.IdUsuario);
 
-        foreach (Tareas tarea in misTareas)
-        {
-            Usuarios jovenAsignado = BD.ObtenerJovenAceptadoPorTarea(tarea.IdTarea);
-            if (jovenAsignado != null)
-            {
-                if (!jovenesAsignados.ContainsKey(tarea.IdTarea))
-                {
-                    jovenesAsignados.Add(tarea.IdTarea, jovenAsignado);
-                }
-                tareasConJoven.Add(tarea);
-            }
-        }
-
-        ViewBag.Adulto = adulto;
         ViewBag.Jovenes = BD.ObtenerJovenesDisponibles();
         ViewBag.MisTareas = misTareas;
-        ViewBag.TareasConJoven = tareasConJoven;
-        ViewBag.JovenesAsignados = jovenesAsignados;
         ViewBag.PersonasQueAyudaron = BD.ObtenerPersonasQueAyudaron(adulto.IdUsuario);
 
-        return View("PrincipalAdulto");
+        PrincipalViewModel model = new PrincipalViewModel
+        {
+            NombreUsuario = NombreUsuario(adulto, "Adulto"),
+            Navegacion = CrearNavegacion(adulto.FotoPerfil)
+        };
+        foreach (TareaConUsuario tareaConUsuario in tareasConJoven)
+        {
+            Tareas tarea = tareaConUsuario.Tarea;
+            Usuarios joven = tareaConUsuario.Usuario;
+            DateTime fecha = tarea.FechaCreacion;
+            if (tarea.DiaTarea.Year > 1)
+            {
+                fecha = tarea.DiaTarea;
+            }
+            model.Actividades.Add(new ActividadViewModel
+            {
+                IdUsuario = joven == null ? 0 : joven.IdUsuario,
+                Titulo = tarea.Titulo,
+                NombreUsuario = NombreUsuario(joven, "Joven voluntario"),
+                FotoUsuario = FotoPersona(joven),
+                Monto = tarea.Monto.ToString(),
+                Fecha = fecha.ToString("d/M/yy")
+            });
+        }
+
+        return View("PrincipalAdulto", model);
     }
 
     public IActionResult Explorar()
@@ -568,22 +645,45 @@ public class HomeController : Controller
             return RedirectToAction("Login", "Home");
         }
 
-        ViewBag.Joven = usuario;
+        ExplorarViewModel model = new ExplorarViewModel
+        {
+            EsJoven = usuario.esJoven,
+            NombreUsuario = NombreUsuario(usuario, "Usuario de la comunidad"),
+            FotoUsuario = FotoPersona(usuario),
+            Navegacion = CrearNavegacion(usuario.FotoPerfil)
+        };
+        List<Usuarios> personas;
         if (usuario.esJoven)
         {
-            ViewBag.UltimosAyudados = BD.ObtenerUltimosAyudados(usuario.IdUsuario);
-            ViewBag.CantidadAyudas = BD.ContarAyudasRealizadas(usuario.IdUsuario);
+            personas = BD.ObtenerUltimosAyudados(usuario.IdUsuario);
+            model.CantidadAyudas = BD.ContarAyudasRealizadas(usuario.IdUsuario);
             ViewBag.TareasDisponibles = BD.ObtenerTareasDisponibles();
         }
         else
         {
-            ViewBag.UltimosAyudados = BD.ObtenerPersonasQueAyudaron(usuario.IdUsuario);
+            personas = BD.ObtenerPersonasQueAyudaron(usuario.IdUsuario);
             List<Tareas> misTareas = BD.ObtenerTareasPorSolicitante(usuario.IdUsuario);
-            ViewBag.CantidadAyudas = misTareas.Count;
+            model.CantidadAyudas = misTareas.Count;
             ViewBag.TareasDisponibles = misTareas;
         }
 
-        return View("Explorar");
+        int posicion = 1;
+        if (personas != null)
+        {
+            foreach (Usuarios persona in personas)
+            {
+                model.Personas.Add(new PersonDisplayViewModel
+                {
+                    IdUsuario = persona.IdUsuario,
+                    Nombre = NombreUsuario(persona, "Usuario de la comunidad"),
+                    Foto = FotoPersona(persona),
+                    Posicion = posicion
+                });
+                posicion++;
+            }
+        }
+
+        return View("Explorar", model);
     }
 
     public IActionResult RealizarAyudas(string mensaje = "")
@@ -598,65 +698,62 @@ public class HomeController : Controller
             return RedirectToAction("PrincipalAdulto", "Home");
         }
 
-        List<Tareas> listaOriginal = BD.ObtenerTareasPendientes(joven.IdUsuario);
+        List<Tareas> listaOriginal = BD.ObtenerTareasPendientes(joven.IdUsuario, joven.Barrio);
         Dictionary<int, int> distanciasTareas = new Dictionary<int, int>();
 
         foreach (Tareas t in listaOriginal)
         {
-            int km = CalcularDistanciaTareaKm(joven, t);
-            distanciasTareas.Add(t.IdTarea, km);
+            distanciasTareas.Add(t.IdTarea, t.DistanciaKm);
         }
 
-        for (int i = 0; i < listaOriginal.Count - 1; i++)
-        {
-            for (int j = i + 1; j < listaOriginal.Count; j++)
-            {
-                int distI = distanciasTareas[listaOriginal[i].IdTarea];
-                int distJ = distanciasTareas[listaOriginal[j].IdTarea];
-                if (distJ < distI)
-                {
-                    Tareas temp = listaOriginal[i];
-                    listaOriginal[i] = listaOriginal[j];
-                    listaOriginal[j] = temp;
-                }
-            }
-        }
-
-        ViewBag.Joven = joven;
         if (mensaje != "")
         {
             ViewBag.SuccessMessage = mensaje;
         }
-        ViewBag.TareasPendientes = listaOriginal;
-        ViewBag.DistanciasTareas = distanciasTareas;
-        ViewBag.EstadosPostulacion = BD.ObtenerEstadosPostulacionesJoven(joven.IdUsuario);
-        return View("RealizarAyudas");
-    }
+        Dictionary<int, string> estadosPostulacion = BD.ObtenerEstadosPostulacionesJoven(joven.IdUsuario);
+        RealizarAyudasViewModel model = new RealizarAyudasViewModel
+        {
+            NombreJoven = NombreUsuario(joven, "Joven Voluntario"),
+            Navegacion = CrearNavegacion(joven.FotoPerfil)
+        };
+        foreach (Tareas tarea in listaOriginal)
+        {
+            int distancia = distanciasTareas.ContainsKey(tarea.IdTarea)
+                ? distanciasTareas[tarea.IdTarea]
+                : 2;
+            string estado = estadosPostulacion != null && estadosPostulacion.ContainsKey(tarea.IdTarea)
+                ? estadosPostulacion[tarea.IdTarea]
+                : "";
+            string claseEstado = "";
+            if (estado == "Aceptada") claseEstado = "is-aceptada";
+            else if (estado == "Rechazada") claseEstado = "is-rechazada";
+            else if (estado == "Finalizada") claseEstado = "is-finalizada";
 
-    private int CalcularDistanciaTareaKm(Usuarios joven, Tareas t)
-    {
-        string barrioJoven = "";
-        if (joven != null && joven.Barrio != null)
-        {
-            barrioJoven = joven.Barrio.ToLower();
-        }
-        string barrioTarea = "";
-        if (t.Barrio != null)
-        {
-            barrioTarea = t.Barrio.ToLower();
-        }
+            string tipoTarea = "activa";
+            if (estado == "Rechazada") tipoTarea = "cancelada";
+            else if (estado == "Finalizada") tipoTarea = "finalizada";
 
-        if (barrioJoven != "" && barrioTarea != "" && barrioJoven == barrioTarea)
-        {
-            return 2;
+            string fechaCreacion = "";
+            string fechaOrden = "";
+            if (tarea.FechaCreacion.Year > 1)
+            {
+                fechaCreacion = tarea.FechaCreacion.ToString("dd/MM/yyyy");
+                fechaOrden = tarea.FechaCreacion.ToString("yyyyMMddHHmmssfff");
+            }
+            model.Tareas.Add(new RealizarAyudaItemViewModel
+            {
+                Tarea = tarea,
+                DistanciaTexto = distancia.ToString() + "km",
+                Estado = estado,
+                ClaseEstado = claseEstado,
+                TipoTarea = tipoTarea,
+                Lugar = LugarTarea(tarea),
+                FechaCreacion = fechaCreacion,
+                FechaOrden = fechaOrden,
+                PrecioOrden = tarea.Monto.ToString(CultureInfo.InvariantCulture)
+            });
         }
-
-        int resto = t.IdTarea % 10;
-        if (resto < 0)
-        {
-            resto = resto * -1;
-        }
-        return 3 + resto;
+        return View("RealizarAyudas", model);
     }
 
     public IActionResult DetalleAyuda(int idTarea)
@@ -678,9 +775,21 @@ public class HomeController : Controller
         }
 
         Usuarios solicitante = BD.ObtenerUsuarioPorId(tarea.IdUsuarioSolicitante);
-        ViewBag.Tarea = tarea;
-        ViewBag.Solicitante = solicitante;
-        return View("DetalleAyuda");
+        DateTime fecha = DateTime.Now;
+        if (tarea.DiaTarea.Year > 1) fecha = tarea.DiaTarea;
+        else if (tarea.FechaCreacion.Year > 1) fecha = tarea.FechaCreacion;
+        return View("DetalleAyuda", new DetalleAyudaViewModel
+        {
+            IdTarea = tarea.IdTarea,
+            Titulo = tarea.Titulo,
+            Lugar = tarea.Lugar,
+            Descripcion = tarea.Descripcion,
+            Aclaracion = tarea.Aclaracion ?? "",
+            FechaHora = fecha.ToString("dd/MM/yyyy") + " " + tarea.HoraTarea.ToString(@"hh\:mm"),
+            NombreSolicitante = NombreUsuario(solicitante, "Adulto mayor"),
+            FotoSolicitante = FotoPersona(solicitante),
+            Navegacion = CrearNavegacion(joven.FotoPerfil)
+        });
     }
 
     [HttpGet]
@@ -868,9 +977,27 @@ public class HomeController : Controller
         }
 
         Tareas tarea = BD.ObtenerTareaPorId(idTarea);
-        ViewBag.Tarea = tarea;
-        ViewBag.Postulados = BD.ObtenerPostuladosPorTarea(idTarea);
-        return View("Postulados");
+        List<Usuarios> postulados = BD.ObtenerPostuladosPorTarea(idTarea);
+        PostuladosViewModel model = new PostuladosViewModel
+        {
+            TituloTarea = tarea != null && tarea.Titulo != null && tarea.Titulo != ""
+                ? tarea.Titulo
+                : "esta ayuda",
+            Navegacion = CrearNavegacion(joven.FotoPerfil)
+        };
+        if (postulados != null)
+        {
+            foreach (Usuarios persona in postulados)
+            {
+                model.Postulados.Add(new PersonDisplayViewModel
+                {
+                    IdUsuario = persona.IdUsuario,
+                    Nombre = NombreUsuario(persona, ""),
+                    Foto = FotoPersona(persona)
+                });
+            }
+        }
+        return View("Postulados", model);
     }
 
     [HttpPost]
@@ -942,11 +1069,43 @@ public class HomeController : Controller
         {
             ViewBag.SuccessMessage = mensaje;
         }
-        ViewBag.MisTareas = misTareas;
-        ViewBag.CantidadPostulantes = cantidadPostulantes;
-        ViewBag.JovenesAsignados = jovenesAsignados;
-        ViewBag.TareasFinalizadas = tareasFinalizadas;
-        return View("MisAyudas");
+        MisAyudasViewModel model = new MisAyudasViewModel
+        {
+            Navegacion = CrearNavegacion(adulto.FotoPerfil)
+        };
+        foreach (Tareas tarea in misTareas)
+        {
+            int postulantes = cantidadPostulantes.ContainsKey(tarea.IdTarea)
+                ? cantidadPostulantes[tarea.IdTarea]
+                : 0;
+            Usuarios jovenAsignado = jovenesAsignados.ContainsKey(tarea.IdTarea)
+                ? jovenesAsignados[tarea.IdTarea]
+                : null;
+            bool finalizada = tareasFinalizadas.ContainsKey(tarea.IdTarea)
+                && tareasFinalizadas[tarea.IdTarea];
+            string fechaCreacion = "";
+            string fechaOrden = "";
+            if (tarea.FechaCreacion.Year > 1)
+            {
+                fechaCreacion = tarea.FechaCreacion.ToString("dd/MM/yyyy");
+                fechaOrden = tarea.FechaCreacion.ToString("yyyyMMddHHmmssfff");
+            }
+            model.Tareas.Add(new MisAyudaItemViewModel
+            {
+                Tarea = tarea,
+                Postulantes = postulantes,
+                Finalizada = finalizada,
+                TieneJovenAsignado = jovenAsignado != null,
+                NombreJovenAsignado = NombreUsuario(jovenAsignado, ""),
+                FechaCreacion = fechaCreacion,
+                FechaOrden = fechaOrden,
+                PrecioOrden = tarea.Monto.ToString(CultureInfo.InvariantCulture),
+                TipoAyuda = !tarea.Estado && jovenAsignado == null ? "cancelada" : "activa",
+                PuedeModificar = tarea.Estado && postulantes == 0 && jovenAsignado == null,
+                PuedeVerPostulantes = tarea.Estado || jovenAsignado != null
+            });
+        }
+        return View("MisAyudas", model);
     }
 
     [HttpPost]
@@ -998,11 +1157,34 @@ public class HomeController : Controller
             solicitante = adulto;
         }
 
-        ViewBag.Adulto = adulto;
-        ViewBag.Solicitante = solicitante;
-        ViewBag.Tarea = tarea;
-        ViewBag.JovenAsignado = jovenAsignado;
-        return View("TicketAyuda");
+        DateTime fechaBase = DateTime.Now;
+        if (tarea.DiaTarea.Year > 1) fechaBase = tarea.DiaTarea;
+        else if (tarea.FechaCreacion.Year > 1) fechaBase = tarea.FechaCreacion;
+        TimeSpan horaInicio = tarea.HoraTarea.TotalMinutes > 0
+            ? tarea.HoraTarea
+            : new TimeSpan(15, 0, 0);
+        TimeSpan horaFin = horaInicio.Add(new TimeSpan(1, 20, 0));
+        TicketAyudaViewModel model = new TicketAyudaViewModel
+        {
+            IdTarea = tarea.IdTarea,
+            IdTicket = "T-" + (84900 + tarea.IdTarea),
+            TituloTarea = tarea.Titulo != null && tarea.Titulo != "" ? tarea.Titulo : "Hacer las compras",
+            Direccion = tarea.Lugar != null && tarea.Lugar != ""
+                ? tarea.Lugar
+                : tarea.Barrio != null && tarea.Barrio != "" ? tarea.Barrio : "CABA",
+            Monto = tarea.Monto > 0 ? tarea.Monto.ToString("0") : "5000",
+            Fecha = fechaBase.ToString("dd/MM/yy"),
+            HoraInicio = horaInicio.ToString(@"hh\:mm") + "hs",
+            HoraFin = horaFin.ToString(@"hh\:mm") + "hs",
+            NombreCliente = NombreUsuario(solicitante, "Adulto mayor"),
+            NombreJoven = NombreUsuario(jovenAsignado, "Tobías"),
+            Navegacion = CrearNavegacion(adulto.FotoPerfil)
+        };
+        for (int i = 1; i <= 5; i++)
+        {
+            model.Estrellas.Add(i);
+        }
+        return View("TicketAyuda", model);
     }
 
     [HttpPost]
@@ -1095,8 +1277,7 @@ public class HomeController : Controller
             return RedirectToAction("MisAyudas", "Home", new { mensaje = "No se puede modificar una ayuda que ya tiene postulantes o aceptados." });
         }
 
-        ViewBag.Tarea = tarea;
-        return View("ModificarTarea");
+        return View("ModificarTarea", CrearModificarTareaViewModel(tarea, null, adulto));
     }
 
     [HttpPost]
@@ -1146,13 +1327,13 @@ public class HomeController : Controller
         if (Titulo == "" || Descripcion == "" || Lugar == "" || DiaHora == "")
         {
             ViewBag.ErrorMessage = "Por favor completá el título, la descripción, el lugar y el día/hora.";
-            return View("ModificarTarea");
+            return View("ModificarTarea", CrearModificarTareaViewModel(actual, DiaHora, adulto));
         }
 
         if (confirmacionLimpia != "modificar")
         {
             ViewBag.ErrorMessage = "Debés escribir la palabra \"modificar\" abajo de todo para confirmar los cambios.";
-            return View("ModificarTarea");
+            return View("ModificarTarea", CrearModificarTareaViewModel(actual, DiaHora, adulto));
         }
 
         if (Titulo.Length > 50) Titulo = Titulo.Substring(0, 50);
@@ -1205,8 +1386,8 @@ public class HomeController : Controller
         bool modificado = BD.ModificarTarea(actual);
         if (!modificado)
         {
-            ViewBag.ErrorMessage = "No se pudo modificar la ayuda en la base de datos.";
-            return View("ModificarTarea");
+            ViewBag.ErrorMessage = "No se pudo modificar la ayuda.";
+            return View("ModificarTarea", CrearModificarTareaViewModel(actual, DiaHora, adulto));
         }
 
         return RedirectToAction("MisAyudas", "Home", new { mensaje = "¡La ayuda (" + Titulo + ") fue modificada correctamente!" });
@@ -1230,9 +1411,33 @@ public class HomeController : Controller
             return RedirectToAction("MisAyudas", "Home");
         }
 
-        ViewBag.Tarea = tarea;
-        ViewBag.Postulantes = BD.ObtenerPostuladosPorTarea(idTarea);
-        return View("PostulantesTarea");
+        List<Usuarios> postulantes = BD.ObtenerPostuladosPorTarea(idTarea);
+        PostulantesTareaViewModel model = new PostulantesTareaViewModel
+        {
+            IdTarea = tarea.IdTarea,
+            TieneTarea = tarea != null,
+            TituloTarea = tarea.Titulo != null && tarea.Titulo != "" ? tarea.Titulo : "esta ayuda",
+            Descripcion = tarea.Descripcion,
+            Precio = tarea.Monto.ToString(),
+            Lugar = tarea.Lugar,
+            Barrio = tarea.Barrio,
+            TieneLugar = tarea.Lugar != null && tarea.Lugar != "",
+            TieneBarrio = tarea.Barrio != null && tarea.Barrio != "",
+            Navegacion = CrearNavegacion(adulto.FotoPerfil)
+        };
+        if (postulantes != null)
+        {
+            foreach (Usuarios persona in postulantes)
+            {
+                model.Postulantes.Add(new PersonDisplayViewModel
+                {
+                    IdUsuario = persona.IdUsuario,
+                    Nombre = NombreUsuario(persona, ""),
+                    Foto = FotoPersona(persona)
+                });
+            }
+        }
+        return View("PostulantesTarea", model);
     }
 
     [HttpGet]
@@ -1308,6 +1513,164 @@ public class HomeController : Controller
 
         bool ok = BD.RechazarPostulante(idTarea, idUsuario);
         return Json(new { ok = ok });
+    }
+
+    private NavigationViewModel CrearNavegacion(string fotoPerfil)
+    {
+        string ruta = RutaFoto(fotoPerfil);
+        return new NavigationViewModel
+        {
+            RutaFoto = ruta,
+            TieneFoto = ruta != "/img/user.svg"
+        };
+    }
+
+    private string RutaFoto(string fotoPerfil)
+    {
+        return fotoPerfil != null && fotoPerfil != "" ? fotoPerfil : "/img/user.svg";
+    }
+
+    private string FotoPersona(Usuarios usuario)
+    {
+        return usuario == null ? "/img/user.svg" : RutaFoto(usuario.FotoPerfil);
+    }
+
+    private string NombreUsuario(Usuarios usuario, string nombrePredeterminado)
+    {
+        if (usuario == null)
+        {
+            return nombrePredeterminado;
+        }
+
+        string nombre = usuario.Nombre + " " + usuario.Apellido;
+        return nombre.Replace(" ", "") == "" ? usuario.Email : nombre;
+    }
+
+    private SolicitarTareaViewModel CrearSolicitudViewModel(Usuarios usuario, Tareas tarea)
+    {
+        SolicitarTareaViewModel model = new SolicitarTareaViewModel();
+        if (usuario != null && usuario.Calle != null && usuario.Calle != "")
+        {
+            model.Lugar = usuario.Calle + " " + usuario.Direccion;
+        }
+
+        if (tarea != null)
+        {
+            model.Titulo = tarea.Titulo;
+            model.Descripcion = tarea.Descripcion;
+            model.Lugar = tarea.Lugar;
+            model.Barrio = tarea.Barrio;
+            model.Aclaracion = tarea.Aclaracion ?? "";
+            model.Monto = tarea.Monto;
+            model.DiaHora = tarea.DiaTarea.ToString("yyyy-MM-dd") + "T" + tarea.HoraTarea.ToString(@"hh\:mm");
+            model.DiaHoraVisible = tarea.DiaTarea.ToString("dd/MM/yyyy") + " · " + tarea.HoraTarea.ToString(@"hh\:mm");
+        }
+        return model;
+    }
+
+    private ModificarTareaViewModel CrearModificarTareaViewModel(Tareas tarea, string diaHoraTexto, Usuarios adulto)
+    {
+        ModificarTareaViewModel model = new ModificarTareaViewModel
+        {
+            Navegacion = CrearNavegacion(adulto == null ? "" : adulto.FotoPerfil)
+        };
+
+        if (tarea != null)
+        {
+            model.IdTarea = tarea.IdTarea;
+            model.Titulo = tarea.Titulo ?? "";
+            model.Descripcion = tarea.Descripcion ?? "";
+            model.Lugar = tarea.Lugar ?? "";
+            model.Barrio = tarea.Barrio ?? "";
+            model.TipoLugar = tarea.TipoLugar != null && tarea.TipoLugar != "" ? tarea.TipoLugar : "Casa";
+            string aclaracionBruta = tarea.Aclaracion ?? "";
+            model.Aclaracion = aclaracionBruta;
+            string fechaExtraidaDeAclaracion = "";
+
+            int idxParentesis = aclaracionBruta.IndexOf(" (Día y hora: ");
+            if (idxParentesis >= 0)
+            {
+                model.Aclaracion = aclaracionBruta.Substring(0, idxParentesis);
+                int inicioFecha = idxParentesis + 14;
+                int finFecha = aclaracionBruta.IndexOf(")", inicioFecha);
+                if (finFecha > inicioFecha)
+                {
+                    fechaExtraidaDeAclaracion = aclaracionBruta.Substring(inicioFecha, finFecha - inicioFecha);
+                }
+            }
+            else if (aclaracionBruta.IndexOf("Día y hora: ") == 0)
+            {
+                model.Aclaracion = "";
+                fechaExtraidaDeAclaracion = aclaracionBruta.Substring(12);
+            }
+
+            if (diaHoraTexto != null)
+            {
+                model.DiaHora = diaHoraTexto;
+            }
+            if (model.DiaHora == "")
+            {
+                if (tarea.DiaTarea.Year > 1)
+                {
+                    TimeSpan hora = new TimeSpan(17, 30, 0);
+                    if (tarea.HoraTarea.TotalMinutes > 0)
+                    {
+                        hora = tarea.HoraTarea;
+                    }
+                    model.DiaHora = tarea.DiaTarea.ToString("dd/MM/yyyy") + " " + hora.ToString(@"hh\:mm");
+                }
+                else if (fechaExtraidaDeAclaracion != "")
+                {
+                    model.DiaHora = fechaExtraidaDeAclaracion;
+                }
+                else
+                {
+                    model.DiaHora = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+                }
+            }
+        }
+        return model;
+    }
+
+    private string LugarTarea(Tareas tarea)
+    {
+        string lugar = "Ubicación cercana";
+        bool barrioEncontrado = false;
+        if (tarea.Barrio != null && tarea.Barrio != "")
+        {
+            lugar = tarea.Barrio;
+            barrioEncontrado = true;
+        }
+        else if (tarea.Lugar != null && tarea.Lugar != "")
+        {
+            int inicioBarrio = tarea.Lugar.IndexOf("(");
+            int finBarrio = tarea.Lugar.IndexOf(")");
+            if (inicioBarrio != -1 && finBarrio != -1 && finBarrio > inicioBarrio)
+            {
+                lugar = tarea.Lugar.Substring(inicioBarrio + 1, finBarrio - inicioBarrio - 1);
+                barrioEncontrado = true;
+            }
+        }
+
+        if (barrioEncontrado && lugar != "")
+        {
+            string[] palabrasBarrio = lugar.Trim().Split(' ');
+            lugar = "";
+            for (int i = 0; i < palabrasBarrio.Length; i++)
+            {
+                string palabra = palabrasBarrio[i].ToLower();
+                if (palabra != "")
+                {
+                    palabra = palabra.Substring(0, 1).ToUpper() + palabra.Substring(1);
+                    if (lugar != "")
+                    {
+                        lugar += " ";
+                    }
+                    lugar += palabra;
+                }
+            }
+        }
+        return lugar;
     }
 
     private Usuarios ObtenerUsuarioSesion()
@@ -1424,15 +1787,20 @@ public class HomeController : Controller
          return RedirectToAction("Login", "Home");
      }
 
+     List<Conversacion> conversaciones = BD.ObtenerConversaciones(usuario.IdUsuario);
+     ConversacionesViewModel model = CrearConversacionesViewModel(usuario, conversaciones);
+     model.EstiloSinResultados = model.Conversaciones.Count == 0 ? "" : "display: none;";
+     ViewData["Title"] = "Conversaciones";
+
      if (usuario.esJoven)
      {
-         return View("ConversacionesJoven");
+         return View("ConversacionesJoven", model);
      }
 
-     return View("ConversacionesAdulto");
+     return View("ConversacionesAdulto", model);
  }
 
- public IActionResult ChatDetalle(string nombre = "")
+ public IActionResult ChatDetalle(int idUsuario)
  {
      Usuarios usuario = ObtenerUsuarioSesion();
      if (usuario == null)
@@ -1440,15 +1808,138 @@ public class HomeController : Controller
          return RedirectToAction("Login", "Home");
      }
 
-     ViewBag.NombreChat = nombre;
-
-     if (usuario.esJoven)
+     Usuarios? contacto = ObtenerContactoChat(usuario, idUsuario);
+     if (contacto == null)
      {
-         return View("ChatDetalleJoven");
+         return NotFound();
      }
 
-     return View("ChatDetalleAdulto");
+     ViewData["Title"] = "Chat";
+     ViewBag.ErrorChat = TempData["ErrorChat"] as string;
+     List<Mensaje> mensajes = BD.ObtenerMensajesConversacion(usuario.IdUsuario, contacto.IdUsuario);
+     ChatDetalleViewModel model = CrearChatDetalleViewModel(usuario, contacto, mensajes);
+
+     return View(usuario.esJoven ? "ChatDetalleJoven" : "ChatDetalleAdulto", model);
  }
- 
- 
+
+ [HttpPost]
+ [ValidateAntiForgeryToken]
+ public IActionResult EnviarMensaje(int idUsuario, string? contenido)
+ {
+     Usuarios usuario = ObtenerUsuarioSesion();
+     if (usuario == null)
+     {
+         return RedirectToAction("Login", "Home");
+     }
+
+     Usuarios? contacto = ObtenerContactoChat(usuario, idUsuario);
+     if (contacto == null)
+     {
+         return NotFound();
+     }
+
+     string mensaje = contenido?.Trim() ?? "";
+     if (mensaje == "")
+     {
+         TempData["ErrorChat"] = "Escribí un mensaje antes de enviarlo.";
+         return RedirectToAction(nameof(ChatDetalle), new { idUsuario = contacto.IdUsuario });
+     }
+
+     if (!BD.GuardarMensaje(mensaje, usuario.IdUsuario, contacto.IdUsuario))
+     {
+         TempData["ErrorChat"] = "No se pudo enviar el mensaje. Intentá nuevamente.";
+     }
+
+     return RedirectToAction(nameof(ChatDetalle), new { idUsuario = contacto.IdUsuario });
+ }
+
+ private Usuarios? ObtenerContactoChat(Usuarios usuario, int idUsuario)
+ {
+     if (idUsuario <= 0 || idUsuario == usuario.IdUsuario)
+     {
+         return null;
+     }
+
+     Usuarios? contacto = BD.ObtenerUsuarioPorId(idUsuario);
+     if (contacto == null || contacto.esJoven == usuario.esJoven)
+     {
+         return null;
+     }
+
+     return BD.ExisteConversacion(usuario.IdUsuario, contacto.IdUsuario) ? contacto : null;
+ }
+
+ private ConversacionesViewModel CrearConversacionesViewModel(Usuarios usuario, List<Conversacion> conversaciones)
+ {
+     bool tieneFotoPropia = usuario.FotoPerfil != null
+         && usuario.FotoPerfil != ""
+         && usuario.FotoPerfil != "/img/user.svg";
+
+     ConversacionesViewModel model = new ConversacionesViewModel
+     {
+         TieneFotoPropia = tieneFotoPropia,
+         RutaFotoNav = tieneFotoPropia ? usuario.FotoPerfil : "/img/user.svg"
+     };
+
+     DateTime hoy = DateTime.Today;
+     foreach (Conversacion conversacion in conversaciones)
+     {
+         DateTime fecha = conversacion.FechaUltimoMensaje.Date;
+         string dia = fecha == hoy
+             ? "Hoy"
+             : fecha == hoy.AddDays(-1)
+                 ? "Ayer"
+                 : fecha >= hoy.AddDays(-6)
+                     ? conversacion.FechaUltimoMensaje.ToString("dddd", new CultureInfo("es-AR"))
+                     : conversacion.FechaUltimoMensaje.ToString("dd/MM/yyyy");
+
+         model.Conversaciones.Add(new ConversacionItemViewModel
+         {
+             IdUsuario = conversacion.IdUsuario,
+             Nombre = conversacion.Nombre + " " + conversacion.Apellido,
+             Foto = string.IsNullOrWhiteSpace(conversacion.FotoPerfil)
+                 ? "/img/user.svg"
+                 : conversacion.FotoPerfil,
+             Dia = dia
+         });
+     }
+
+     return model;
+ }
+
+ private ChatDetalleViewModel CrearChatDetalleViewModel(Usuarios usuario, Usuarios contacto, List<Mensaje> mensajes)
+ {
+     bool tieneFotoPropia = usuario.FotoPerfil != null
+         && usuario.FotoPerfil != ""
+         && usuario.FotoPerfil != "/img/user.svg";
+     ChatDetalleViewModel model = new ChatDetalleViewModel
+     {
+         TieneFotoPropia = tieneFotoPropia,
+         RutaFotoNav = tieneFotoPropia ? usuario.FotoPerfil : "/img/user.svg",
+         NombreChat = contacto.Nombre + " " + contacto.Apellido,
+         FotoChat = string.IsNullOrWhiteSpace(contacto.FotoPerfil)
+             ? "/img/user.svg"
+             : contacto.FotoPerfil,
+         IdUsuarioChat = contacto.IdUsuario
+     };
+
+     string clasePropia = usuario.esJoven
+         ? "chat-burbuja chat-burbuja--derecha chat-burbuja--verde"
+         : "chat-burbuja chat-burbuja--izquierda chat-burbuja--verde";
+     string claseRecibida = usuario.esJoven
+         ? "chat-burbuja chat-burbuja--izquierda chat-burbuja--gris"
+         : "chat-burbuja chat-burbuja--derecha chat-burbuja--gris";
+
+     foreach (Mensaje mensaje in mensajes)
+     {
+         model.Mensajes.Add(new MensajeItemViewModel
+         {
+             Clase = mensaje.IdEmisor == usuario.IdUsuario ? clasePropia : claseRecibida,
+             Fecha = mensaje.FechaEnvio.ToString("g"),
+             Contenido = mensaje.Contenido
+         });
+     }
+
+     return model;
+ }
 }

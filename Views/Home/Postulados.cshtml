@@ -1,21 +1,4 @@
-@{
-    ViewData["Title"] = "Postulados";
-    Tareas tarea = ViewBag.Tarea;
-    List<Usuarios> postulados = ViewBag.Postulados;
-    string tituloTarea = "esta ayuda";
-    if (tarea != null && tarea.Titulo != null && tarea.Titulo != "")
-    {
-        tituloTarea = tarea.Titulo;
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<PostuladosViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -54,9 +37,9 @@
             </a>
 
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -71,30 +54,18 @@
 
     <main class="joven-main">
         <section class="postulados-contenedor">
-            <h1 class="postulados-titulo">¡Ya estás postulado para @tituloTarea!</h1>
+            <h1 class="postulados-titulo">¡Ya estás postulado para @Model.TituloTarea!</h1>
 
-            @if (postulados != null && postulados.Count > 0)
+            @if (Model.Postulados.Count > 0)
             {
                 <div class="postulados-grid">
-                    @foreach (Usuarios joven in postulados)
+                    @foreach (PersonDisplayViewModel joven in Model.Postulados)
                     {
-                        string srcFoto = "/img/user.svg";
-                        if (joven.FotoPerfil != null && joven.FotoPerfil != "")
-                        {
-                            srcFoto = joven.FotoPerfil;
-                        }
-
-                        string nombreJoven = joven.Nombre + " " + joven.Apellido;
-                        if (nombreJoven.Replace(" ", "") == "")
-                        {
-                            nombreJoven = joven.Email;
-                        }
-
                         <article class="postulado-card">
-                            <img src="@srcFoto" alt="@nombreJoven" class="postulado-avatar" />
+                            <img src="@joven.Foto" alt="@joven.Nombre" class="postulado-avatar" />
 
                             <div class="postulado-info">
-                                <h3>@nombreJoven</h3>
+                                <h3>@joven.Nombre</h3>
                                 <button type="button" class="btn-ayuda-verde" onclick="verInfoAyudado(@joven.IdUsuario)">
                                     Ver más
                                 </button>

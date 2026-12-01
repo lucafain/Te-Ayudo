@@ -1,7 +1,4 @@
-@{
-    ViewData["Title"] = "Inicio";
-}
-
+@inherits LayoutRazorPage<HomeIndexViewModel>
 <header>
     <a class="logo" href='@Url.Action("Index", "Home")'>
         <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
@@ -40,7 +37,7 @@
         <div class="hero-inicio-content">
             <h1>@ViewBag.Titulo</h1>
 
-            @foreach (string texto in ViewBag.Presentacion)
+            @foreach (string texto in Model.Presentacion)
             {
                 <p>@texto</p>
             }
@@ -65,7 +62,7 @@
         <div class="about-copy">
             <h2>SOBRE NOSOTROS</h2>
 
-            @foreach (string texto in ViewBag.SobreNosotros)
+            @foreach (string texto in Model.SobreNosotros)
             {
                 <p>@texto</p>
             }
@@ -89,19 +86,19 @@
         <h2>¿Cómo funciona?</h2>
 
         <div class="steps">
-            @for (int i = 0; i < ViewBag.Pasos.Count; i++)
+            @foreach (HomeStepViewModel paso in Model.Pasos)
             {
                 <article>
-                    <h3>@(i + 1)</h3>
+                    <h3>@paso.Numero</h3>
 
-                    <p>@ViewBag.Pasos[i].Titulo</p>
+                    <p>@paso.Titulo</p>
 
                     <div class="icon-box">
-                        <img src="@Url.Content("~/img/" + ViewBag.Pasos[i].Icono)"
+                        <img src="@paso.Icono"
                              alt="" />
                     </div>
 
-                    <p>@ViewBag.Pasos[i].Texto</p>
+                    <p>@paso.Texto</p>
                 </article>
             }
         </div>
@@ -126,13 +123,13 @@
         <h2>Lo que nos representa</h2>
 
         <div class="value-grid">
-            @foreach (ContenidoItem valor in ViewBag.Valores)
+            @foreach (HomeValueViewModel valor in Model.Valores)
             {
                 <article class="valor">
                 <div class="valor-overlay">
                     <h3>@valor.Titulo</h3>
-                    <img src="@Url.Content("~/img/" + valor.Icono)" alt="@valor.Titulo" />
-                    <p>@Html.Raw(valor.Texto)</p>
+                    <img src="@valor.Icono" alt="@valor.Titulo" />
+                    <p>@valor.Texto</p>
                 </div>
                 </article>
             }
@@ -142,7 +139,7 @@
     <section class="faq" id="preguntas">
         <h2>Preguntas frecuentes</h2>
         <div>
-        @foreach (ContenidoItem pregunta in ViewBag.Preguntas)
+        @foreach (ContenidoItem pregunta in Model.Preguntas)
         {
             <details>
                 <summary>@pregunta.Titulo</summary>

@@ -1,40 +1,19 @@
-@{
-    ViewData["Title"] = "Explorá";
-    Usuarios usuarioNav = ViewBag.Joven;
-    bool esJovenNav = true;
-    if (usuarioNav != null)
-    {
-        esJovenNav = usuarioNav.esJoven;
-    }
-
-    int cantidadAyudas = 0;
-    if (ViewBag.CantidadAyudas != null)
-    {
-        cantidadAyudas = ViewBag.CantidadAyudas;
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-
-    string accionLogo = "PrincipalJoven";
-    string linkPreguntas = Url.Action("Index", "Home") + "#preguntas";
-    if (!esJovenNav)
-    {
-        accionLogo = "PrincipalAdulto";
-        linkPreguntas = Url.Action("PrincipalAdulto", "Home") + "#preguntas-adulto";
-    }
-}
+@inherits LayoutRazorPage<ExplorarViewModel>
 
 <div class="joven-page">
 <header class="header header--joven">
-    <a class="logo" href='@Url.Action(accionLogo, "Home")'>
-        <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
-    </a>
+    @if (Model.EsJoven)
+    {
+        <a class="logo" href='@Url.Action("PrincipalJoven", "Home")'>
+            <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
+        </a>
+    }
+    else
+    {
+        <a class="logo" href='@Url.Action("PrincipalAdulto", "Home")'>
+            <img src="~/img/logo-teayudo.png" alt="Te Ayudo" />
+        </a>
+    }
 
     <button class="menu-toggle"
             aria-expanded="false"
@@ -48,7 +27,7 @@
             Explorá
         </a>
 
-        @if (esJovenNav)
+        @if (Model.EsJoven)
         {
         <a class="nav-button nav-button--joven" href='@Url.Action("PrincipalJoven", "Home")#joven-consejos'>
                 Consejos
@@ -61,7 +40,7 @@
             </a>
         }
 
-        @if (esJovenNav)
+        @if (Model.EsJoven)
         {
             <a class="nav-button nav-help" href='@Url.Action("RealizarAyudas", "Home")' id="ExplorarAyuda">
                 Realiza ayudas
@@ -75,9 +54,9 @@
         }
         
         <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-            @if (tieneFotoPropia)
+            @if (Model.Navegacion.TieneFoto)
             {
-                <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
             }
             else
             {
@@ -107,39 +86,23 @@
     <section class="panel seccion-historial-joven">
         <h2>Historial</h2>
         <div class="tarjeta-resumen-usuario">
-            @{
-                string srcJoven = "/img/user.svg";
-                string nombreJoven = "Usuario de la comunidad";
-                if (usuarioNav != null)
-                {
-                    if (usuarioNav.FotoPerfil != null && usuarioNav.FotoPerfil != "")
-                    {
-                        srcJoven = usuarioNav.FotoPerfil;
-                    }
-                    nombreJoven = usuarioNav.Nombre + " " + usuarioNav.Apellido;
-                    if (nombreJoven.Replace(" ", "") == "")
-                    {
-                        nombreJoven = usuarioNav.Email;
-                    }
-                }
-            }
-            <img src="@srcJoven" alt="Foto Usuario" class="avatar-resumen-joven" />
+            <img src="@Model.FotoUsuario" alt="Foto Usuario" class="avatar-resumen-joven" />
             <div class="detalles-resumen-joven">
-                <h3 class="nombre-resumen-joven">@nombreJoven</h3>
-                @if (esJovenNav)
+                <h3 class="nombre-resumen-joven">@Model.NombreUsuario</h3>
+                @if (Model.EsJoven)
                 {
-                    <p class="conteo-ayudas-joven">@cantidadAyudas ayudas realizadas</p>
+                    <p class="conteo-ayudas-joven">@Model.CantidadAyudas ayudas realizadas</p>
                 }
                 else
                 {
-                    <p class="conteo-ayudas-joven">@cantidadAyudas ayudas solicitadas</p>
+                    <p class="conteo-ayudas-joven">@Model.CantidadAyudas ayudas solicitadas</p>
                 }
             </div>
         </div>
     </section>
 
     <section class="panel seccion-ultimos-ayudados">
-        @if (esJovenNav)
+        @if (Model.EsJoven)
         {
             <h2>Últimos ayudados</h2>
         }
@@ -148,43 +111,26 @@
             <h2>Personas que te ayudaron</h2>
         }
         <div class="contenedor-lista-ayudados">
-            @{
-                List<Usuarios> listaAyudados = ViewBag.UltimosAyudados;
-            }
-            @if (listaAyudados != null && listaAyudados.Count > 0)
+            @if (Model.Personas.Count > 0)
             {
-                int posicion = 1;
-                foreach (Usuarios persona in listaAyudados)
+                @foreach (PersonDisplayViewModel persona in Model.Personas)
                 {
-                    string srcPersona = "/img/user.svg";
-                    if (persona.FotoPerfil != null && persona.FotoPerfil != "")
-                    {
-                        srcPersona = persona.FotoPerfil;
-                    }
-
-                    string nombrePersona = persona.Nombre + " " + persona.Apellido;
-                    if (nombrePersona.Replace(" ", "") == "")
-                    {
-                        nombrePersona = persona.Email;
-                    }
-
                     <div class="item-tarjeta-ayudado">
                         <div class="ayudado-info-usuario">
-                            <img src="@srcPersona" alt="@nombrePersona" class="imagen-avatar-ayudado" />
-                            <span class="nombre-usuario-ayudado">@nombrePersona</span>
+                            <img src="@persona.Foto" alt="@persona.Nombre" class="imagen-avatar-ayudado" />
+                            <span class="nombre-usuario-ayudado">@persona.Nombre</span>
                         </div>
                         <div class="ayudado-acciones">
                             <button type="button" class="button" onclick="verInfoAyudado(@persona.IdUsuario)">Ver más info</button>
-                            <span class="posicion-ranking-numero">#@posicion</span>
+                            <span class="posicion-ranking-numero">#@persona.Posicion</span>
                         </div>
                     </div>
-                    posicion++;
                 }
             }
             else
             {
                 <div class="item-tarjeta-ayudado">
-                    @if (esJovenNav)
+                    @if (Model.EsJoven)
                     {
                         <span class="nombre-usuario-ayudado">Aún no se registran adultos ayudados.</span>
                     }

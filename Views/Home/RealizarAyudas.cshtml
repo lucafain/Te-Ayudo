@@ -1,24 +1,4 @@
-@{
-    ViewData["Title"] = "Ayudas Para Realizar";
-    Usuarios joven = ViewBag.Joven;
-    List<Tareas> tareasPendientes = ViewBag.TareasPendientes;
-    Dictionary<int, int> distanciasTareas = ViewBag.DistanciasTareas;
-    Dictionary<int, string> estadosPostulacion = ViewBag.EstadosPostulacion;
-
-    string nombreJoven = "Joven Voluntario";
-    bool tieneFoto = false;
-    string srcFotoNav = "/img/user.svg";
-
-    if (joven != null)
-    {
-        nombreJoven = joven.Nombre + " " + joven.Apellido;
-        if (joven.FotoPerfil != null && joven.FotoPerfil != "" && joven.FotoPerfil != "/img/user.svg")
-        {
-            tieneFoto = true;
-            srcFotoNav = joven.FotoPerfil;
-        }
-    }
-}
+@inherits LayoutRazorPage<RealizarAyudasViewModel>
 
 <div class="ar-page">
 
@@ -38,9 +18,9 @@
                 </svg>
             </button>
             <a href='@Url.Action("Perfil", "Home")' class="ar-avatar" title="Mi Perfil">
-                @if (tieneFoto)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@srcFotoNav" alt="Foto de @nombreJoven" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Foto de @Model.NombreJoven" />
                 }
                 else
                 {
@@ -64,7 +44,7 @@
                 <div class="ar-alert" id="bannerMensajeExito" role="status">@ViewBag.SuccessMessage</div>
             }
 
-            @if (tareasPendientes == null || tareasPendientes.Count == 0)
+            @if (Model.Tareas.Count == 0)
             {
                 <div class="ar-empty">
                     <p>Por el momento no hay tareas pendientes disponibles.</p>
@@ -94,99 +74,17 @@
                     </aside>
 
                     <div class="ar-grid" id="gridTareasDisponibles">
-                    @foreach (Tareas t in tareasPendientes)
+                    @foreach (RealizarAyudaItemViewModel item in Model.Tareas)
                     {
-                        int km = 2;
-                        if (distanciasTareas != null && distanciasTareas.ContainsKey(t.IdTarea))
-                        {
-                            km = distanciasTareas[t.IdTarea];
-                        }
-
-                        string estado = "";
-                        if (estadosPostulacion != null && estadosPostulacion.ContainsKey(t.IdTarea))
-                        {
-                            estado = estadosPostulacion[t.IdTarea];
-                        }
-
-                        string lugar = "Ubicación cercana";
-                        bool barrioEncontrado = false;
-                        if (t.Barrio != null && t.Barrio != "")
-                        {
-                            lugar = t.Barrio;
-                            barrioEncontrado = true;
-                        }
-                        else if (t.Lugar != null && t.Lugar != "")
-                        {
-                            int inicioBarrio = t.Lugar.IndexOf("(");
-                            int finBarrio = t.Lugar.IndexOf(")");
-                            if (inicioBarrio != -1 && finBarrio != -1 && finBarrio > inicioBarrio)
-                            {
-                                lugar = t.Lugar.Substring(inicioBarrio + 1, finBarrio - inicioBarrio - 1);
-                                barrioEncontrado = true;
-                            }
-                        }
-
-                        if (barrioEncontrado && lugar != "")
-                        {
-                            string[] palabrasBarrio = lugar.Trim().Split(' ');
-                            lugar = "";
-                            for (int palabraIndice = 0; palabraIndice < palabrasBarrio.Length; palabraIndice++)
-                            {
-                                string palabra = palabrasBarrio[palabraIndice].ToLower();
-                                if (palabra != "")
-                                {
-                                    palabra = palabra.Substring(0, 1).ToUpper() + palabra.Substring(1);
-                                    if (lugar != "")
-                                    {
-                                        lugar += " ";
-                                    }
-                                    lugar += palabra;
-                                }
-                            }
-                        }
-
-                        string claseEstado = "";
-                        if (estado == "Aceptada")
-                        {
-                            claseEstado = "is-aceptada";
-                        }
-                        else if (estado == "Rechazada")
-                        {
-                            claseEstado = "is-rechazada";
-                        }
-                        else if (estado == "Finalizada")
-                        {
-                            claseEstado = "is-finalizada";
-                        }
-
-                        string tipoTarea = "activa";
-                        if (estado == "Rechazada")
-                        {
-                            tipoTarea = "cancelada";
-                        }
-                        else if (estado == "Finalizada")
-                        {
-                            tipoTarea = "finalizada";
-                        }
-
-                        string fechaCreacionJoven = "";
-                        string fechaOrdenJoven = "";
-                        if (t.FechaCreacion.Year > 1)
-                        {
-                            fechaCreacionJoven = t.FechaCreacion.ToString("dd/MM/yyyy");
-                            fechaOrdenJoven = t.FechaCreacion.ToString("yyyyMMddHHmmssfff");
-                        }
-                        string precioOrdenJoven = t.Monto.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-                        <article class="ar-card @claseEstado" id="card-tarea-@t.IdTarea" data-tipo-tarea="@tipoTarea" data-fecha="@fechaOrdenJoven" data-precio="@precioOrdenJoven" data-id="@t.IdTarea">
+                        <article class="ar-card @item.ClaseEstado" id="card-tarea-@item.Tarea.IdTarea" data-tipo-tarea="@item.TipoTarea" data-fecha="@item.FechaOrden" data-precio="@item.PrecioOrden" data-id="@item.Tarea.IdTarea">
 
                             <div class="ar-card-top">
-                                @if (estado != "Rechazada")
+                                @if (item.Estado != "Rechazada")
                                 {
-                                    <span class="ar-price">$@t.Monto</span>
-                                    <span class="ar-price">@fechaCreacionJoven</span>
+                                    <span class="ar-price">$@item.Tarea.Monto</span>
+                                    <span class="ar-price">@item.FechaCreacion</span>
                                 }
-                                @if (estado == "Aceptada")
+                                @if (item.Estado == "Aceptada")
                                 {
                                     <span class="ar-dot" aria-hidden="true"></span>
                                 }
@@ -194,51 +92,51 @@
 
                             <div class="ar-card-body">
                                 <div>
-                                    <h2 class="ar-card-title">@t.Titulo</h2>
-                                    @if (estado == "Aceptada")
+                                    <h2 class="ar-card-title">@item.Tarea.Titulo</h2>
+                                    @if (item.Estado == "Aceptada")
                                     {
                                         <p class="ar-card-sub">La tarea fue Aceptada</p>
                                     }
-                                    else if (estado == "Rechazada")
+                                    else if (item.Estado == "Rechazada")
                                     {
                                         <p class="ar-card-sub">No fuiste seleccionado para la tarea</p>
                                     }
-                                    else if (estado == "Finalizada")
+                                    else if (item.Estado == "Finalizada")
                                     {
                                         <p class="ar-card-sub">Tarea finalizada</p>
                                     }
                                 </div>
 
                                 <div class="ar-actions">
-                                    @if (estado == "Aceptada")
+                                    @if (item.Estado == "Aceptada")
                                     {
-                                        <button type="button" class="ar-btn ar-btn-ver" onclick="abrirDetalleAceptada(@t.IdTarea, false)">Detalles</button>
+                                        <button type="button" class="ar-btn ar-btn-ver" onclick="abrirDetalleAceptada(@item.Tarea.IdTarea, false)">Detalles</button>
                                     }
-                                    else if (estado == "Rechazada")
+                                    else if (item.Estado == "Rechazada")
                                     {
-                                        <button type="button" class="ar-btn ar-btn-gris" onclick="abrirDetalleAceptada(@t.IdTarea, true)">Detalles</button>
+                                        <button type="button" class="ar-btn ar-btn-gris" onclick="abrirDetalleAceptada(@item.Tarea.IdTarea, true)">Detalles</button>
                                     }
-                                    else if (estado == "Finalizada")
+                                    else if (item.Estado == "Finalizada")
                                     {
-                                        <button type="button" class="ar-btn ar-btn-gris" onclick="abrirDetalleAceptada(@t.IdTarea, true)">Detalles</button>
+                                        <button type="button" class="ar-btn ar-btn-gris" onclick="abrirDetalleAceptada(@item.Tarea.IdTarea, true)">Detalles</button>
                                     }
                                     else
                                     {
-                                        <button type="button" class="ar-btn ar-btn-ver" onclick="abrirDetalle(@t.IdTarea)">Detalles</button>
-                                        <button type="button" class="ar-btn ar-btn-rechazar" onclick="rechazarConDeshacer(@t.IdTarea)">Rechazar</button>
+                                        <button type="button" class="ar-btn ar-btn-ver" onclick="abrirDetalle(@item.Tarea.IdTarea)">Detalles</button>
+                                        <button type="button" class="ar-btn ar-btn-rechazar" onclick="rechazarConDeshacer(@item.Tarea.IdTarea)">Rechazar</button>
                                     }
                                 </div>
 
-                                @if (estado != "Finalizada" && estado != "Rechazada")
+                                @if (item.Estado != "Finalizada" && item.Estado != "Rechazada")
                                 {
                                     <div class="ar-card-foot">
-                                        <span class="ar-foot-lugar">@lugar</span>
+                                        <span class="ar-foot-lugar">@item.Lugar</span>
                                         <span class="ar-foot-dist">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                 <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path>
                                                 <circle cx="12" cy="9" r="2.5"></circle>
                                             </svg>
-                                            A @(km)km de ti
+                                            A @item.DistanciaTexto de ti
                                         </span>
                                     </div>
                                 }

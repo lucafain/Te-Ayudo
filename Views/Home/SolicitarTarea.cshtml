@@ -1,34 +1,4 @@
-@{
-    ViewData["Title"] = "Solicitar Ayuda";
-    Usuarios usuario = ViewBag.UsuarioActual;
-    Tareas tareaRepetir = ViewBag.TareaRepetir;
-
-    string tituloInicial = "";
-    string descripcionInicial = "";
-    string lugarInicial = "";
-    string barrioInicial = "";
-    string aclaracionInicial = "";
-    string diaHoraInicial = "";
-    string diaHoraVisibleInicial = "";
-    double montoInicial = 0;
-
-    if (usuario != null && usuario.Calle != null && usuario.Calle != "")
-    {
-        lugarInicial = usuario.Calle + " " + usuario.Direccion;
-    }
-
-    if (tareaRepetir != null)
-    {
-        tituloInicial = tareaRepetir.Titulo;
-        descripcionInicial = tareaRepetir.Descripcion;
-        lugarInicial = tareaRepetir.Lugar;
-        barrioInicial = tareaRepetir.Barrio;
-        aclaracionInicial = tareaRepetir.Aclaracion;
-        montoInicial = tareaRepetir.Monto;
-        diaHoraInicial = tareaRepetir.DiaTarea.ToString("yyyy-MM-dd") + "T" + tareaRepetir.HoraTarea.ToString(@"hh\:mm");
-        diaHoraVisibleInicial = tareaRepetir.DiaTarea.ToString("dd/MM/yyyy") + " · " + tareaRepetir.HoraTarea.ToString(@"hh\:mm");
-    }
-}
+@inherits LayoutRazorPage<SolicitarTareaViewModel>
 
 <main class="auth-page auth-page--solicitar">
     <div class="solicitar-wrapper">
@@ -53,27 +23,27 @@
 
             <form action='@Url.Action("SolicitarTarea", "Home")' method="post" id="formSolicitar" class="form-solicitar" novalidate>
                 <div class="field">
-                    <input type="text" id="Titulo" name="Titulo" maxlength="50" value="@tituloInicial" placeholder="Ponele nombre a tu ayuda..." class="input-titulo-ayuda" />
+                    <input type="text" id="Titulo" name="Titulo" maxlength="50" value="@Model.Titulo" placeholder="Ponele nombre a tu ayuda..." class="input-titulo-ayuda" />
                 </div>
 
                 <div class="auth-divider solicitar-divider"></div>
 
                 <div class="field">
                     <label for="Descripcion">Descripción</label>
-                    <textarea id="Descripcion" name="Descripcion" maxlength="500" rows="5" class="textarea-descripcion" placeholder="Contá con detalle qué necesitás...">@descripcionInicial</textarea>
+                    <textarea id="Descripcion" name="Descripcion" maxlength="500" rows="5" class="textarea-descripcion" placeholder="Contá con detalle qué necesitás...">@Model.Descripcion</textarea>
                 </div>
 
                 <div class="field">
                     <label for="Lugar">Lugar</label>
                     <div class="input-with-left-icon">
-                        <input type="text" id="Lugar" name="Lugar" maxlength="50" value="@lugarInicial" />
+                        <input type="text" id="Lugar" name="Lugar" maxlength="50" value="@Model.Lugar" />
                     </div>
                 </div>
 
                 <div class="field">
                     <label for="Barrio">Barrio</label>
                     <div class="input-with-left-icon">
-                        <input type="text" id="Barrio" name="Barrio" maxlength="50" value="@barrioInicial" placeholder="Ej: Caballito, Palermo, Belgrano..." />
+                        <input type="text" id="Barrio" name="Barrio" maxlength="50" value="@Model.Barrio" placeholder="Ej: Caballito, Palermo, Belgrano..." />
                     </div>
                 </div>
 
@@ -88,8 +58,8 @@
                                 <line x1="3" y1="10" x2="21" y2="10"></line>
                             </svg>
                         </span>
-                        <input type="text" id="DiaHoraVisible" value="@diaHoraVisibleInicial" placeholder="Seleccionar día y horario..." readonly style="cursor: pointer;" />
-                        <input type="hidden" id="DiaHora" name="DiaHora" value="@diaHoraInicial" />
+                        <input type="text" id="DiaHoraVisible" value="@Model.DiaHoraVisible" placeholder="Seleccionar día y horario..." readonly style="cursor: pointer;" />
+                        <input type="hidden" id="DiaHora" name="DiaHora" value="@Model.DiaHora" />
                     </div>
 
                     <div id="customDateTimePopup" class="dt-popup-wrapper" style="display: none;">
@@ -172,12 +142,12 @@
 
                 <div class="field">
                     <label for="Monto">Monto ($)</label>
-                    <input type="number" id="Monto" name="Monto" min="0" step="100" value="@montoInicial" placeholder="Ej: 5000" />
+                    <input type="number" id="Monto" name="Monto" min="0" step="100" value="@Model.Monto" placeholder="Ej: 5000" />
                 </div>
 
                 <div class="field">
                     <label for="Aclaracion">Aclaraciones (opcional)</label>
-                    <input type="text" id="Aclaracion" name="Aclaracion" value="@aclaracionInicial" />
+                    <input type="text" id="Aclaracion" name="Aclaracion" value="@Model.Aclaracion" />
                 </div>
 
                 <div class="auth-actions" style="margin-top: 28px;">

@@ -1,26 +1,4 @@
-@{
-    ViewData["Title"] = "Postulantes";
-    Tareas tarea = ViewBag.Tarea;
-    List<Usuarios> postulantes = ViewBag.Postulantes;
-    int idTarea = 0;
-    string tituloTarea = "esta ayuda";
-    if (tarea != null)
-    {
-        idTarea = tarea.IdTarea;
-        if (tarea.Titulo != null && tarea.Titulo != "")
-        {
-            tituloTarea = tarea.Titulo;
-        }
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<PostulantesTareaViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -51,9 +29,9 @@
                 Conversaciones
             </a>
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -67,55 +45,43 @@
     </header>
 
     <main class="joven-main">
-        <section class="postulados-contenedor" id="contenedorPostulantes" data-id-tarea="@idTarea">
-            <h1 class="postulados-titulo">Postulantes para @tituloTarea</h1>
+        <section class="postulados-contenedor" id="contenedorPostulantes" data-id-tarea="@Model.IdTarea">
+            <h1 class="postulados-titulo">Postulantes para @Model.TituloTarea</h1>
 
-            @if (tarea != null)
+            @if (Model.TieneTarea)
             {
                 <div class="ar-detalle-card" style="margin-bottom: 28px; text-align: left;">
                     <div class="ar-detalle-list">
-                        <p><strong>Descripción:</strong> @tarea.Descripcion</p>
-                        <p><strong>Precio:</strong> $@tarea.Monto</p>
-                        @if (tarea.Lugar != null && tarea.Lugar != "")
+                        <p><strong>Descripción:</strong> @Model.Descripcion</p>
+                        <p><strong>Precio:</strong> $@Model.Precio</p>
+                        @if (Model.TieneLugar)
                         {
-                            <p><strong>Dirección:</strong> @tarea.Lugar</p>
+                            <p><strong>Dirección:</strong> @Model.Lugar</p>
                         }
                         else
                         {
                             <p><strong>Dirección:</strong> -</p>
                         }
-                        @if (tarea.Barrio != null && tarea.Barrio != "")
+                        @if (Model.TieneBarrio)
                         {
-                            <p><strong>Barrio:</strong> @tarea.Barrio</p>
+                            <p><strong>Barrio:</strong> @Model.Barrio</p>
                         }
                     </div>
                 </div>
             }
 
-            @if (postulantes != null && postulantes.Count > 0)
+            @if (Model.Postulantes.Count > 0)
             {
                 <div class="postulados-grid">
-                    @foreach (Usuarios joven in postulantes)
+                    @foreach (PersonDisplayViewModel joven in Model.Postulantes)
                     {
-                        string srcFoto = "/img/user.svg";
-                        if (joven.FotoPerfil != null && joven.FotoPerfil != "")
-                        {
-                            srcFoto = joven.FotoPerfil;
-                        }
-
-                        string nombreJoven = joven.Nombre + " " + joven.Apellido;
-                        if (nombreJoven.Replace(" ", "") == "")
-                        {
-                            nombreJoven = joven.Email;
-                        }
-
                         <article class="postulado-card" id="card-postulante-@joven.IdUsuario">
-                            <img src="@srcFoto" alt="@nombreJoven" class="postulado-avatar" />
+                            <img src="@joven.Foto" alt="@joven.Nombre" class="postulado-avatar" />
 
                             <div class="postulado-info">
-                                <h3>@nombreJoven</h3>
+                                <h3>@joven.Nombre</h3>
                                 <div class="postulado-botones">
-                                    <button type="button" class="btn-ayuda-verde" onclick="aceptarPostulanteDirecto(@joven.IdUsuario, '@nombreJoven')">
+                                    <button type="button" class="btn-ayuda-verde" onclick="aceptarPostulanteDirecto(@joven.IdUsuario, '@joven.Nombre')">
                                         Aceptar
                                     </button>
                                     <button type="button" class="btn-ayuda-verde" onclick="abrirModalPostulante(@joven.IdUsuario)">

@@ -1042,29 +1042,3 @@ function filtrarConversacionesChat() {
         sinResultados.style.display = "none";
     }
 }
-
-// Detalle: Enter muestra el mensaje como burbuja propia (no se guarda)
-function teclaMensajeChat(evento) {
-    if (evento.key === "Enter") {
-        evento.preventDefault();
-        enviarMensajeChat();
-    }
-}
-
-function enviarMensajeChat() {
-    var entrada = document.getElementById("chat-input");
-    var texto = entrada.value.trim();
-    if (texto === "") {
-        return;
-    }
-
-    // La clase de mi burbuja (lado y color) viene en data-clase-mio de la view
-    var contenedor = document.getElementById("chat-mensajes");
-    var burbuja = document.createElement("div");
-    burbuja.className = "chat-burbuja " + contenedor.getAttribute("data-clase-mio");
-    burbuja.textContent = texto;
-    contenedor.appendChild(burbuja);
-
-    entrada.value = "";
-    burbuja.scrollIntoView({ block: "nearest" });
-}

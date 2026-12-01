@@ -2,13 +2,12 @@ using Microsoft.Data.SqlClient;
 using Dapper;
 using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 
 namespace TeAyudo.Models;
 
 public static class BD
 {
-    private static string _connectionString = @"Server=localhost;DataBase=Te_Ayudo;Integrated Security=True;TrustServerCertificate=True;";
+    private static string _connectionString = @"Server=.\SQLEXPRESS;DataBase=Te_Ayudo;Integrated Security=True;TrustServerCertificate=True;";
 
     public static Usuarios ObtenerUsuarioPorEmail(string email)
     {
@@ -105,23 +104,60 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Usuarios> lista = connection.Query<Usuarios>(
+            return connection.Query<Usuarios>(
                 "ObtenerPersonasQueAyudaron",
                 new { pIdAdulto = idAdulto },
                 commandType: CommandType.StoredProcedure).AsList();
-            List<Usuarios> sinRepetidos = new List<Usuarios>();
-            Dictionary<int, Usuarios> vistos = new Dictionary<int, Usuarios>();
+        }
+    }
 
-            foreach (Usuarios u in lista)
-            {
-                if (!vistos.ContainsKey(u.IdUsuario))
-                {
-                    vistos.Add(u.IdUsuario, u);
-                    sinRepetidos.Add(u);
-                }
-            }
+    public static List<Conversacion> ObtenerConversaciones(int idUsuario)
+    {
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.Query<Conversacion>(
+                "ObtenerConversaciones",
+                new { pIdUsuario = idUsuario },
+                commandType: CommandType.StoredProcedure).AsList();
+        }
+    }
 
-            return sinRepetidos;
+    public static bool ExisteConversacion(int idUsuario1, int idUsuario2)
+    {
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.ExecuteScalar<int>(
+                "ExisteConversacion",
+                new { pIdUsuario1 = idUsuario1, pIdUsuario2 = idUsuario2 },
+                commandType: CommandType.StoredProcedure) > 0;
+        }
+    }
+
+    public static List<Mensaje> ObtenerMensajesConversacion(int idUsuario1, int idUsuario2)
+    {
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.Query<Mensaje>(
+                "ObtenerMensajesConversacion",
+                new { pIdUsuario1 = idUsuario1, pIdUsuario2 = idUsuario2 },
+                commandType: CommandType.StoredProcedure).AsList();
+        }
+    }
+
+    public static bool GuardarMensaje(string contenido, int idEmisor, int idReceptor)
+    {
+        if (string.IsNullOrWhiteSpace(contenido))
+        {
+            return false;
+        }
+
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            int registrosAfectados = connection.Execute(
+                "EnviarMensaje",
+                new { contenido, IdEmisor = idEmisor, IdReceptor = idReceptor },
+                commandType: CommandType.StoredProcedure);
+            return registrosAfectados > 0;
         }
     }
 
@@ -132,6 +168,32 @@ public static class BD
             return connection.Query<Tareas>(
                 "ObtenerTareasRealizadasPorJoven",
                 new { pIdJoven = idJoven },
+                commandType: CommandType.StoredProcedure).AsList();
+        }
+    }
+
+    public static List<TareaConUsuario> ObtenerTareasRealizadasConSolicitante(int idJoven)
+    {
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.Query<Tareas, Usuarios, TareaConUsuario>(
+                "ObtenerTareasRealizadasConSolicitante",
+                (tarea, solicitante) => new TareaConUsuario { Tarea = tarea, Usuario = solicitante },
+                new { pIdJoven = idJoven },
+                splitOn: "IdUsuario",
+                commandType: CommandType.StoredProcedure).AsList();
+        }
+    }
+
+    public static List<TareaConUsuario> ObtenerTareasConJovenAsignado(int idAdulto)
+    {
+        using (SqlConnection connection = new SqlConnection(_connectionString))
+        {
+            return connection.Query<Tareas, Usuarios, TareaConUsuario>(
+                "ObtenerTareasConJovenAsignado",
+                (tarea, joven) => new TareaConUsuario { Tarea = tarea, Usuario = joven },
+                new { pIdAdulto = idAdulto },
+                splitOn: "IdUsuario",
                 commandType: CommandType.StoredProcedure).AsList();
         }
     }
@@ -206,13 +268,17 @@ public static class BD
         }
     }
 
-    public static List<Tareas> ObtenerTareasPendientes(int idJoven)
+    public static List<Tareas> ObtenerTareasPendientes(int idJoven, string barrioJoven)
     {
+        DynamicParameters parametros = new DynamicParameters();
+        parametros.Add("pIdJoven", idJoven, DbType.Int32);
+        parametros.Add("pBarrioJoven", barrioJoven, DbType.AnsiString, size: 50);
+
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
             return connection.Query<Tareas>(
                 "ObtenerTareasPendientes",
-                new { pIdJoven = idJoven },
+                parametros,
                 commandType: CommandType.StoredProcedure).AsList();
         }
     }
@@ -228,10 +294,7 @@ public static class BD
                 commandType: CommandType.StoredProcedure).AsList();
             foreach (Postulaciones p in lista)
             {
-                if (!estados.ContainsKey(p.IdTarea))
-                {
-                    estados.Add(p.IdTarea, p.Estado);
-                }
+                estados.Add(p.IdTarea, p.Estado);
             }
         }
         return estados;
@@ -398,100 +461,69 @@ public static class BD
         }
     }
 
-    // Pendientes de actualizar sus Stored Procedures en la base de datos.
     public static List<Usuarios> ObtenerUltimosAyudados(int idJoven)
     {
-        string sql = @"SELECT U.*
-            FROM Usuarios U
-            INNER JOIN Tareas T ON U.IdUsuario = T.IdUsuarioSolicitante
-            INNER JOIN Postulaciones P ON T.IdTarea = P.IdTarea
-            WHERE P.IdUsuario = @pIdJoven AND P.estado IN ('Aceptada', 'Finalizada')
-            ORDER BY P.IdPostulacion DESC";
-
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Usuarios> lista = connection.Query<Usuarios>(sql, new { pIdJoven = idJoven }).ToList();
-            List<Usuarios> sinRepetidos = new List<Usuarios>();
-            Dictionary<int, Usuarios> vistos = new Dictionary<int, Usuarios>();
-
-            foreach (Usuarios u in lista)
-            {
-                if (!vistos.ContainsKey(u.IdUsuario))
-                {
-                    vistos.Add(u.IdUsuario, u);
-                    sinRepetidos.Add(u);
-                }
-            }
-
-            return sinRepetidos;
+            return connection.Query<Usuarios>(
+                "ObtenerUltimosAyudados",
+                new { pIdJoven = idJoven },
+                commandType: CommandType.StoredProcedure).AsList();
         }
     }
 
     public static List<Tareas> ObtenerTareasPorSolicitante(int idUsuarioSolicitante)
     {
-        string sql = "SELECT * FROM Tareas WHERE IdUsuarioSolicitante = @pId ORDER BY IdTarea DESC";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Tareas> misTareas = connection.Query<Tareas>(sql, new { pId = idUsuarioSolicitante }).ToList();
-            return misTareas;
+            return connection.Query<Tareas>(
+                "ObtenerTareasPorSolicitante",
+                new { idUsuarioSolicitante },
+                commandType: CommandType.StoredProcedure).AsList();
         }
     }
 
     public static Usuarios ObtenerJovenAceptadoPorTarea(int idTarea)
     {
-        Tareas tarea = ObtenerTareaPorId(idTarea);
-        if (tarea == null || tarea.Estado)
-        {
-            return null;
-        }
-
-        string sql = @"SELECT TOP 1 U.*
-            FROM Usuarios U
-            INNER JOIN Postulaciones P ON U.IdUsuario = P.IdUsuario
-            WHERE P.IdTarea = @pIdTarea AND P.estado IN ('Aceptada', 'Finalizada')";
-
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            return connection.QueryFirstOrDefault<Usuarios>(sql, new { pIdTarea = idTarea });
+            return connection.QueryFirstOrDefault<Usuarios>(
+                "ObtenerJovenAceptadoPorTarea",
+                new { idTarea },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static int ContarAyudasRealizadas(int idUsuario)
     {
-        string sql = "SELECT * FROM Postulaciones WHERE IdUsuario = @pIdUsuario AND estado IN ('Aceptada', 'Finalizada')";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Postulaciones> lista = connection.Query<Postulaciones>(sql, new { pIdUsuario = idUsuario }).ToList();
-            return lista.Count;
+            return connection.ExecuteScalar<int>(
+                "ContarAyudasRealizadas",
+                new { idUsuario },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static double ObtenerValoracionPromedio(int idUsuario)
     {
-        string sql = "SELECT * FROM Postulaciones WHERE IdUsuario = @pIdUsuario AND estado IN ('Aceptada', 'Finalizada') AND calificacion > 0";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Postulaciones> lista = connection.Query<Postulaciones>(sql, new { pIdUsuario = idUsuario }).ToList();
-            if (lista.Count == 0)
-            {
-                return 0;
-            }
-            double suma = 0;
-            foreach (Postulaciones p in lista)
-            {
-                suma = suma + p.Calificacion;
-            }
-            return suma / lista.Count;
+            return connection.ExecuteScalar<double>(
+                "ObtenerValoracionPromedio",
+                new { idUsuario },
+                commandType: CommandType.StoredProcedure);
         }
     }
 
     public static bool EsPuntual(int idUsuario)
     {
-        string sql = "SELECT * FROM Postulaciones WHERE IdUsuario = @pIdUsuario AND estado IN ('Aceptada', 'Finalizada') AND puntual = 0";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Postulaciones> lista = connection.Query<Postulaciones>(sql, new { pIdUsuario = idUsuario }).ToList();
-            return lista.Count == 0;
+            return connection.ExecuteScalar<bool>(
+                "EsPuntual",
+                new { idUsuario },
+                commandType: CommandType.StoredProcedure);
         }
     }
 }

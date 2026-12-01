@@ -1,35 +1,4 @@
-@{
-    ViewData["Title"] = "Chat";
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-
-    string nombreChat = "Julia Herrera";
-    if (ViewBag.NombreChat != null && ViewBag.NombreChat != "")
-    {
-        nombreChat = ViewBag.NombreChat;
-    }
-
-  
-    string[] textos = new string[7];
-    bool[] esAdulto = new bool[7];
-    textos[0] = "Hola, en cuanto llegas?";            esAdulto[0] = true;
-    textos[1] = "Hola ernesto, en 10 llego";          esAdulto[1] = false;
-    textos[2] = "Dale, avisame cuando asi te abro!";  esAdulto[2] = true;
-    textos[3] = "Perfecto!";                          esAdulto[3] = false;
-    textos[4] = "Nos vemos!";                         esAdulto[4] = true;
-    textos[5] = "Ya llegue";                          esAdulto[5] = false;
-    textos[6] = "Ya voy";                             esAdulto[6] = true;
-
-    string colorAdulto = "chat-burbuja--verde";
-    string colorJoven = "chat-burbuja--gris";
-    string claseMia = "chat-burbuja--izquierda " + colorAdulto;
-}
+@inherits LayoutRazorPage<ChatDetalleViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -58,9 +27,9 @@
             </a>
 
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.TieneFotoPropia)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.RutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -82,25 +51,28 @@
                         <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
                     </svg>
                 </a>
-                <h1 class="chat-titulo">@nombreChat</h1>
-                <img src="/img/user.svg" alt="@nombreChat" class="chat-cabecera-avatar" />
+                <h1 class="chat-titulo">@Model.NombreChat</h1>
+                <img src="@Model.FotoChat" alt="@Model.NombreChat" class="chat-cabecera-avatar" />
             </div>
 
             <div class="chat-cuerpo chat-cuerpo--detalle">
-                <div class="chat-mensajes" id="chat-mensajes" data-clase-mio="@claseMia">
-                    @for (int i = 0; i < textos.Length; i++)
+                <div class="chat-mensajes" id="chat-mensajes">
+                    @foreach (MensajeItemViewModel mensaje in Model.Mensajes)
                     {
-                        string clase = "chat-burbuja chat-burbuja--derecha " + colorJoven;
-                        if (esAdulto[i])
-                        {
-                            clase = "chat-burbuja chat-burbuja--izquierda " + colorAdulto;
-                        }
-                        <div class="@clase">@textos[i]</div>
+                        <div class="@mensaje.Clase" title="@mensaje.Fecha">@mensaje.Contenido</div>
                     }
                 </div>
 
                 <div class="chat-enviar">
-                    <input type="text" id="chat-input" placeholder="Enviar mensaje..." onkeydown="teclaMensajeChat(event)" />
+                    @if (ViewBag.ErrorChat != null)
+                    {
+                        <p role="alert" style="color: #b00020;">@ViewBag.ErrorChat</p>
+                    }
+                    <form asp-action="EnviarMensaje" asp-controller="Home" method="post">
+                        <input type="hidden" name="idUsuario" value="@Model.IdUsuarioChat" />
+                        <input type="text" id="chat-input" name="contenido" placeholder="Enviar mensaje..." aria-label="Enviar mensaje" autocomplete="off" required />
+                        <button type="submit">Enviar</button>
+                    </form>
                 </div>
             </div>
         </section>

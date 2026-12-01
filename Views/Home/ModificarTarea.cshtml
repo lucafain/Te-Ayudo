@@ -1,79 +1,4 @@
-@{
-    ViewData["Title"] = "Modificar ayuda";
-    Tareas tarea = ViewBag.Tarea;
-    int idTarea = 0;
-    string tituloActual = "";
-    string descripcionActual = "";
-    string lugarActual = "";
-    string barrioActual = "";
-    string tipoLugarActual = "Casa";
-    string aclaracionBruta = "";
-
-    if (tarea != null)
-    {
-        idTarea = tarea.IdTarea;
-        if (tarea.Titulo != null) tituloActual = tarea.Titulo;
-        if (tarea.Descripcion != null) descripcionActual = tarea.Descripcion;
-        if (tarea.Lugar != null) lugarActual = tarea.Lugar;
-        if (tarea.Barrio != null) barrioActual = tarea.Barrio;
-        if (tarea.TipoLugar != null && tarea.TipoLugar != "") tipoLugarActual = tarea.TipoLugar;
-        if (tarea.Aclaracion != null) aclaracionBruta = tarea.Aclaracion;
-    }
-
-    string aclaracionLimpia = aclaracionBruta;
-    string fechaExtraidaDeAclaracion = "";
-
-    int idxParentesis = aclaracionBruta.IndexOf(" (Día y hora: ");
-    if (idxParentesis >= 0)
-    {
-        aclaracionLimpia = aclaracionBruta.Substring(0, idxParentesis);
-        int inicioFecha = idxParentesis + 14;
-        int finFecha = aclaracionBruta.IndexOf(")", inicioFecha);
-        if (finFecha > inicioFecha)
-        {
-            fechaExtraidaDeAclaracion = aclaracionBruta.Substring(inicioFecha, finFecha - inicioFecha);
-        }
-    }
-    else if (aclaracionBruta.IndexOf("Día y hora: ") == 0)
-    {
-        aclaracionLimpia = "";
-        fechaExtraidaDeAclaracion = aclaracionBruta.Substring(12);
-    }
-
-    string diaHoraMostrar = "";
-    if (ViewBag.DiaHoraTexto != null)
-    {
-        diaHoraMostrar = ViewBag.DiaHoraTexto;
-    }
-    if (diaHoraMostrar == "")
-    {
-        if (tarea != null && tarea.DiaTarea.Year > 1)
-        {
-            TimeSpan hora = new TimeSpan(17, 30, 0);
-            if (tarea.HoraTarea.TotalMinutes > 0)
-            {
-                hora = tarea.HoraTarea;
-            }
-            diaHoraMostrar = tarea.DiaTarea.ToString("dd/MM/yyyy") + " " + hora.ToString(@"hh\:mm");
-        }
-        else if (fechaExtraidaDeAclaracion != "")
-        {
-            diaHoraMostrar = fechaExtraidaDeAclaracion;
-        }
-        else
-        {
-            diaHoraMostrar = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
-        }
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<ModificarTareaViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -105,9 +30,9 @@
             </a>
 
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -135,17 +60,17 @@
                 <div id="mensajeErrorJs" class="auth-alert" style="display: none;"></div>
 
                 <form action='@Url.Action("ModificarTarea", "Home")' method="post" id="formModificarTarea" class="form-solicitar" novalidate>
-                    <input type="hidden" name="IdTarea" value="@idTarea" />
+                    <input type="hidden" name="IdTarea" value="@Model.IdTarea" />
 
                     <div class="field">
-                        <input type="text" id="Titulo" name="Titulo" maxlength="50" value="@tituloActual" placeholder="Título de la ayuda..." class="input-titulo-ayuda input-modificar-borde" />
+                        <input type="text" id="Titulo" name="Titulo" maxlength="50" value="@Model.Titulo" placeholder="Título de la ayuda..." class="input-titulo-ayuda input-modificar-borde" />
                     </div>
 
                     <div class="auth-divider solicitar-divider"></div>
 
                     <div class="field">
                         <label for="Descripcion">Descripción</label>
-                        <textarea id="Descripcion" name="Descripcion" maxlength="500" rows="4" class="textarea-descripcion input-modificar-borde">@descripcionActual</textarea>
+                        <textarea id="Descripcion" name="Descripcion" maxlength="500" rows="4" class="textarea-descripcion input-modificar-borde">@Model.Descripcion</textarea>
                     </div>
 
                     <div class="field">
@@ -154,25 +79,25 @@
                             <label for="TipoLugar">Tipo de lugar</label>
                         </div>
                         <div class="modificar-pill-doble">
-                            <input type="text" id="Lugar" name="Lugar" maxlength="50" value="@lugarActual" class="modificar-input-izquierda" />
+                            <input type="text" id="Lugar" name="Lugar" maxlength="50" value="@Model.Lugar" class="modificar-input-izquierda" />
                             <span class="modificar-divisor-vertical" aria-hidden="true"></span>
-                            <input type="text" id="TipoLugar" name="TipoLugar" maxlength="50" value="@tipoLugarActual" class="modificar-input-derecha" />
+                            <input type="text" id="TipoLugar" name="TipoLugar" maxlength="50" value="@Model.TipoLugar" class="modificar-input-derecha" />
                         </div>
                     </div>
 
                     <div class="field">
                         <label for="Barrio">Barrio</label>
-                        <input type="text" id="Barrio" name="Barrio" maxlength="50" value="@barrioActual" placeholder="Ej: Caballito, Palermo, Belgrano..." class="input-modificar-borde" />
+                        <input type="text" id="Barrio" name="Barrio" maxlength="50" value="@Model.Barrio" placeholder="Ej: Caballito, Palermo, Belgrano..." class="input-modificar-borde" />
                     </div>
 
                     <div class="field">
                         <label for="DiaHora">Dia (dd/mm/yyyy) y Hora (hh/mm)</label>
-                        <input type="text" id="DiaHora" name="DiaHora" value="@diaHoraMostrar" placeholder="dd/mm/yyyy hh:mm" class="input-modificar-borde" />
+                        <input type="text" id="DiaHora" name="DiaHora" value="@Model.DiaHora" placeholder="dd/mm/yyyy hh:mm" class="input-modificar-borde" />
                     </div>
 
                     <div class="field">
                         <label for="Aclaracion">Aclaraciones (opcional)</label>
-                        <input type="text" id="Aclaracion" name="Aclaracion" maxlength="500" value="@aclaracionLimpia" class="input-modificar-borde" />
+                        <input type="text" id="Aclaracion" name="Aclaracion" maxlength="500" value="@Model.Aclaracion" class="input-modificar-borde" />
                     </div>
 
                     <div class="field">

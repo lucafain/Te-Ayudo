@@ -1,24 +1,4 @@
-@{
-    ViewData["Title"] = "Inicio Joven";
-    Usuarios joven = ViewBag.Joven;
-    string nombreJoven = "Usuario";
-    if (joven != null)
-    {
-        nombreJoven = joven.Nombre + " " + joven.Apellido;
-        if (nombreJoven.Replace(" ", "") == "")
-        {
-            nombreJoven = joven.Email;
-        }
-    }
-
-    string rutaFotoNav = "/img/user.svg";
-    bool tieneFotoPropia = false;
-    if (ViewBag.FotoPerfilSesion != null && ViewBag.FotoPerfilSesion != "" && ViewBag.FotoPerfilSesion != "/img/user.svg")
-    {
-        rutaFotoNav = ViewBag.FotoPerfilSesion;
-        tieneFotoPropia = true;
-    }
-}
+@inherits LayoutRazorPage<PrincipalViewModel>
 
 <div class="joven-page">
     <header class="header header--joven">
@@ -49,9 +29,9 @@
                 Conversaciones
             </a>
             <a class="nav-perfil-avatar" href='@Url.Action("Perfil", "Home")' title="Perfil" aria-label="Perfil">
-                @if (tieneFotoPropia)
+                @if (Model.Navegacion.TieneFoto)
                 {
-                    <img src="@rutaFotoNav" alt="Perfil" class="nav-perfil-foto" />
+                    <img src="@Model.Navegacion.RutaFoto" alt="Perfil" class="nav-perfil-foto" />
                 }
                 else
                 {
@@ -67,7 +47,7 @@
     <section class="joven-hero">
         <div class="joven-hero-overlay">
             <div class="joven-hero-content">
-                <h1>Hola, @nombreJoven</h1>
+                <h1>Hola, @Model.NombreUsuario</h1>
                 <p>Dónde encontrás lo que buscás</p>
                 <a class="joven-btn-ayuda" href='@Url.Action("RealizarAyudas", "Home")'>
                     Realizá una Ayuda
@@ -78,7 +58,7 @@
 
     <main class="joven-main">
         <section class="joven-seccion">
-            <h2>¿Que necesitás hacer?</h2>
+            <h2>¿Qué necesitás hacer?</h2>
 
             <div class="joven-acciones-grid">
                 <a class="joven-accion-item" href='@Url.Action("RealizarAyudas", "Home")'>
@@ -165,57 +145,26 @@
         </section>
 
         <section class="joven-seccion" id="ultimas-actividades">
-            <h2>Ultimas actividades</h2>
+            <h2>Últimas actividades</h2>
 
             <div class="joven-actividades-caja">
-                @{
-                    List<Tareas> tareasDisponibles = ViewBag.TareasDisponibles;
-                    Dictionary<int, Usuarios> solicitantes = ViewBag.Solicitantes;
-                }
-                @if (tareasDisponibles != null && tareasDisponibles.Count > 0)
+                @if (Model.Actividades.Count > 0)
                 {
-                    foreach (Tareas tarea in tareasDisponibles)
+                    @foreach (ActividadViewModel actividad in Model.Actividades)
                     {
-                        DateTime fechaMostrar = tarea.FechaCreacion;
-                        if (tarea.DiaTarea.Year > 1)
-                        {
-                            fechaMostrar = tarea.DiaTarea;
-                        }
-
-                        Usuarios adulto = null;
-                        if (solicitantes != null && solicitantes.ContainsKey(tarea.IdUsuarioSolicitante))
-                        {
-                            adulto = solicitantes[tarea.IdUsuarioSolicitante];
-                        }
-
-                        string srcAdulto = "/img/user.svg";
-                        string nombreAdulto = "Adulto mayor";
-                        if (adulto != null)
-                        {
-                            if (adulto.FotoPerfil != null && adulto.FotoPerfil != "")
-                            {
-                                srcAdulto = adulto.FotoPerfil;
-                            }
-                            nombreAdulto = adulto.Nombre + " " + adulto.Apellido;
-                            if (nombreAdulto.Replace(" ", "") == "")
-                            {
-                                nombreAdulto = adulto.Email;
-                            }
-                        }
-
-                        <div class="joven-actividad-fila" onclick="verInfoAyudado(@tarea.IdUsuarioSolicitante)">
+                        <div class="joven-actividad-fila" onclick="verInfoAyudado(@actividad.IdUsuario)">
                             <div class="joven-actividad-usuario">
-                                <img src="@srcAdulto" alt="@nombreAdulto" class="joven-actividad-avatar" />
-                                <span class="joven-actividad-nombre">@nombreAdulto</span>
+                                <img src="@actividad.FotoUsuario" alt="@actividad.NombreUsuario" class="joven-actividad-avatar" />
+                                <span class="joven-actividad-nombre">@actividad.NombreUsuario</span>
                             </div>
 
                             <div class="joven-actividad-centro">
-                                <p>Trabajo realizado: @tarea.Titulo</p>
-                                <p>Precio: @(tarea.Monto)$</p>
+                                <p>Trabajo realizado: @actividad.Titulo</p>
+                                <p>Precio: @actividad.Monto$</p>
                             </div>
 
                             <div class="joven-actividad-fecha">
-                                <p>Fecha: @fechaMostrar.ToString("d/M/yy")</p>
+                                <p>Fecha: @actividad.Fecha</p>
                             </div>
                         </div>
                     }
@@ -224,7 +173,7 @@
                 {
                     <div class="joven-actividad-fila">
                         <div class="joven-actividad-centro" style="width: 100%; text-align: center;">
-                            <p>Aún no hay actividades registradas en la base de datos.</p>
+                            <p>Aún no hay actividades registradas.</p>
                         </div>
                     </div>
                 }

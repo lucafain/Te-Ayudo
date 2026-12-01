@@ -7,7 +7,7 @@ namespace TeAyudo.Models;
 
 public static class BD
 {
-    private static string _connectionString = @"Server=localhost\SQLEXPRESS;DataBase=Te_Ayudo;Integrated Security=True;TrustServerCertificate=True;";
+    private static string _connectionString = @"Server=localhost;DataBase=Te_Ayudo;Integrated Security=True;TrustServerCertificate=True;";
 
     public static Usuarios ObtenerUsuarioPorEmail(string email)
     {
